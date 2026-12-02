@@ -1,0 +1,287 @@
+// Boot and the one loop: input is read every frame, the race advances in
+// fixed 1/60 s steps, and the renderer paints what is there. The game moves
+// between four screens: menu, race, paused and results.
+//
+// ?shot=menu|race|action|finish stages that frame instead of running the loop
+// and sets window.__shotReady for a screenshot. ?demo=1 starts a full race
+// with the autopilot driving, three physics steps per frame, and logs every
+// lap and the finish to the console and window.__demoLog.
+import { BEST_KEY, CHAMP_KEY, STEP, VIEW } from './config.js';
+import { TRACKS } from './tracks.js';
+import { createAudio } from './audio.js';
+import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
+import { createRace, playerPosition, stepRace, TOP_SPEED } from './physics.js';
+import { createRenderer } from './render.js';
+import { drawCountdown, drawHud, drawPaused } from './hud.js';
+import { drawMenu, drawResults } from './menu.js';
+import { loadSprites } from './sprites.js';
+import { SCREEN_MENU, SCREEN_RACE, SCREEN_RESULTS, autopilot, stageShot } from './shots.js';
+
+const MAX_FRAME = 0.25;
+const params = new URLSearchParams(window.location.search);
+const shot = params.get('shot');
+const demo = params.get('demo') === '1';
+const seedParam = Number.parseInt(params.get('seed') ?? '', 10);
+const seed = Number.isInteger(seedParam) ? seedParam : 7;
+
+const canvas = document.getElementById('game');
+const status = document.getElementById('status');
+const input = createInput(canvas);
+const audio = createAudio();
+
+function announce(message) {
+  status.textContent = message;
+}
+
+function readJson(key, fallback) {
+  try {
+    return JSON.parse(window.localStorage.getItem(key) ?? 'null') ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveJson(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch { /* private windows: standings last this visit only */ }
+}
+
+async function boot() {
+  const sprites = await loadSprites();
+  const renderer = createRenderer(canvas, sprites);
+  const ctx = renderer.ctx;
+
+  if (shot) {
+    runShot(sprites, renderer, ctx);
+    return;
+  }
+  runGame(sprites, renderer, ctx);
+}
+
+/** Screenshot mode: stage one frame, paint it twice, flag readiness. */
+function runShot(sprites, renderer, ctx) {
+  const scene = stageShot(shot, seed);
+  let painted = 0;
+  function paint() {
+    ctx.clearRect(0, 0, VIEW.width, VIEW.height);
+    if (scene.screen === SCREEN_MENU) {
+      drawMenu(ctx, sprites, scene.standings, scene.selectedTrack, true);
+    } else if (scene.screen === SCREEN_RESULTS) {
+      drawResults(ctx, sprites, scene.race);
+    } else {
+      renderer.drawRace(scene.race);
+      drawHud(ctx, scene.race);
+    }
+    painted += 1;
+    if (painted < 2) requestAnimationFrame(paint);
+    else {
+      window.__shotReady = true;
+      document.title = `BAJAJ BLITZ shot=${shot}`;
+      console.log(`SHOT ready: ${shot}`);
+    }
+  }
+  requestAnimationFrame(paint);
+}
+
+/** The playable game: menu, championship, pause, results, demo autoplay. */
+function runGame(sprites, renderer, ctx) {
+  let screen = 'menu';
+  let standings = readJson(CHAMP_KEY, null);
+  let champStarted = standings !== null;
+  if (!standings) {
+    standings = ['DINI', 'BUDI', 'SARI', 'JOKO', 'DEWI', 'AGUS'].map((name) => ({ name, points: 0 }));
+  }
+  let raceIndex = champStarted ? readJson('bajaj-blitz.raceIndex', 0) : 0;
+  let selectedTrack = 0;
+  let race = null;
+  let menuButtons = [];
+  let paused = false;
+  let accumulator = 0;
+  let last = performance.now();
+  let lastLap = 1;
+  let demoLog = [];
+  let demoDone = false;
+  window.__demoLog = demoLog;
+
+  function demoSay(text) {
+    demoLog.push(text);
+    console.log(`DEMO ${text}`);
+  }
+
+  function startRace(index, singleTrack) {
+    const track = singleTrack ?? TRACKS[index];
+    race = createRace(track, seed + index * 13 + Math.floor(Math.random() * 1000), {
+      standings,
+      raceIndex: index,
+      demo,
+    });
+    raceIndex = index;
+    saveJson('bajaj-blitz.raceIndex', index);
+    screen = 'race';
+    lastLap = 1;
+    audio.unlock();
+    announce(`Balapan ${index + 1} dari 4: ${track.name}. ${TRACKS[index].metres} meter, 3 lap.`);
+  }
+
+  function endRace() {
+    screen = 'results';
+    saveJson(CHAMP_KEY, race.standings);
+    standings = race.standings;
+    audio.engine(0, false, false);
+    audio.fanfare();
+    const pos = race.results.playerPlace;
+    announce(`Finis ${pos} dari 6. ${race.results.playerPlace <= 3 ? 'Medali!' : ''} Poin kejuaraan DINI: ${standings.find((s) => s.name === 'DINI').points}.`);
+    if (demo) {
+      demoSay(`finish pos=${pos} time=${race.results.playerTime.toFixed(2)} points=${standings.find((s) => s.name === 'DINI').points}`);
+      demoDone = true;
+      window.__demoDone = true;
+    }
+  }
+
+  function backToMenu() {
+    screen = 'menu';
+    race = null;
+    announce('Menu utama BAJAJ BLITZ.');
+  }
+
+  function driveInput() {
+    if (demo) return autopilot(race);
+    return {
+      steer: input.steer(),
+      gas: input.gas(),
+      brake: input.brake(),
+      horn: input.horn(),
+    };
+  }
+
+  function handleMenuKeys() {
+    const actions = input.takeActions();
+    const click = input.takeClick();
+    if (click) {
+      for (const b of menuButtons) {
+        if (click.x >= b.x && click.x <= b.x + b.w && click.y >= b.y && click.y <= b.y + b.h) {
+          if (b.id === 'start') {
+            startRace(raceIndex);
+            return;
+          }
+          if (b.id.startsWith('track-')) {
+            selectedTrack = b.track;
+            startRace(b.track, TRACKS[b.track]);
+            return;
+          }
+        }
+      }
+    }
+    if (actions & ACTION_CONFIRM) {
+      startRace(raceIndex);
+      return;
+    }
+    if (input.keyDown('Digit1')) { selectedTrack = 0; startRace(0, TRACKS[0]); }
+    if (input.keyDown('Digit2')) { selectedTrack = 1; startRace(1, TRACKS[1]); }
+    if (input.keyDown('Digit3')) { selectedTrack = 2; startRace(2, TRACKS[2]); }
+    if (input.keyDown('Digit4')) { selectedTrack = 3; startRace(3, TRACKS[3]); }
+  }
+
+  function handleRaceKeys() {
+    const actions = input.takeActions();
+    input.takeClick();
+    if (actions & ACTION_PAUSE) {
+      paused = !paused;
+      announce(paused ? 'Jeda.' : 'Lanjut balapan.');
+    }
+    if (input.keyDown('KeyM')) audio.toggleMute();
+  }
+
+  function handleResultsKeys() {
+    const actions = input.takeActions();
+    const click = input.takeClick();
+    if ((actions & ACTION_CONFIRM) || click) {
+      if (race.raceIndex >= 3) {
+        try { window.localStorage.removeItem(CHAMP_KEY); } catch { /* ignore */ }
+        standings = ['DINI', 'BUDI', 'SARI', 'JOKO', 'DEWI', 'AGUS'].map((name) => ({ name, points: 0 }));
+        champStarted = false;
+        raceIndex = 0;
+        backToMenu();
+      } else {
+        startRace(race.raceIndex + 1);
+      }
+    }
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    // Demo autoplay runs the physics three times as fast, so one full race
+    // fits in a short verification run.
+    accumulator += Math.min((now - last) / 1000, MAX_FRAME) * (demo ? 3 : 1);
+    last = now;
+    // Live state for automated play-testing (demo, keyboard checks).
+    window.__raceState = race
+      ? { screen, phase: race.phase, lap: race.player.lap, pos: playerPosition(race), speedKmh: Math.round((race.player.speed / TOP_SPEED) * 132), time: race.time, finished: race.phase === 'finished' }
+      : { screen, phase: null, lap: 0, pos: 0, speedKmh: 0, time: 0, finished: false };
+
+    if (screen === 'menu') {
+      handleMenuKeys();
+      menuButtons = drawMenu(ctx, sprites, standings, selectedTrack, champStarted);
+      return;
+    }
+    if (screen === 'results' && race) {
+      handleResultsKeys();
+      drawResults(ctx, sprites, race);
+      return;
+    }
+    if (!race) return;
+    handleRaceKeys();
+    if (!paused) {
+      while (accumulator >= STEP) {
+        const before = race.phase;
+        stepRace(race, driveInput());
+        accumulator -= STEP;
+        if (before === 'countdown' && race.phase === 'race') audio.countBeep(true);
+        if (race.player.lap !== lastLap && race.phase === 'race') {
+          lastLap = race.player.lap;
+          if (demo) demoSay(`lap ${lastLap} pos=${playerPosition(race)}`);
+          announce(`Lap ${Math.min(lastLap, 3)} dari 3.`);
+        }
+        if (race.airborne > 0 && !race.airborneLogged) {
+          race.airborneLogged = true;
+          if (demo) demoSay('airborne over polisi tidur');
+        }
+        if (race.airborne <= 0) race.airborneLogged = false;
+        if (race.phase === 'finished') {
+          endRace();
+          break;
+        }
+      }
+      if (race.phase !== 'finished') {
+        audio.engine(race.player.speed / TOP_SPEED, race.drift, race.phase === 'race');
+        if (race.horn > 0.42 && !race.hornPlayed) {
+          race.hornPlayed = true;
+          audio.horn();
+        }
+        if (race.horn <= 0) race.hornPlayed = false;
+      }
+    }
+    if (screen === 'results') return;
+    renderer.drawRace(race);
+    drawHud(ctx, race);
+    if (race.phase === 'countdown') drawCountdown(ctx, race);
+    if (paused) drawPaused(ctx);
+    if (demo && !demoDone && race.phase === 'race' && race.time > 0 && Math.floor(race.time) % 20 === 0 && race.time - Math.floor(race.time) < 0.05) {
+      demoSay(`t=${Math.floor(race.time)}s lap=${race.player.lap} pos=${playerPosition(race)}`);
+    }
+  }
+
+  if (demo) {
+    // Autoplay: straight into race 1, the autopilot driving the player's bajaj.
+    demoSay('start race 1 Kota Tua, autopilot driving');
+    startRace(0);
+  }
+  announce('BAJAJ BLITZ. Tekan Enter atau klik untuk mulai kejuaraan.');
+  requestAnimationFrame(frame);
+}
+
+boot().catch((err) => {
+  console.error('BAJAJ BLITZ failed to start:', err);
+  document.title = 'BAJAJ BLITZ failed to start';
+});
