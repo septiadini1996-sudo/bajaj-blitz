@@ -81,7 +81,7 @@ function runShot(sprites, renderer, ctx) {
     if (painted < 2) requestAnimationFrame(paint);
     else {
       window.__shotReady = true;
-      document.title = `ENGINE No. 9 shot=${shot}`;
+      document.title = `REDLINE shot=${shot}`;
       console.log(`SHOT ready: ${shot}`);
     }
   }
@@ -118,7 +118,7 @@ function runGame(sprites, renderer, ctx) {
   }
 
   // Cup finals (races 4, 8, 12) run a Chief: a faster marked rival.
-  const CHIEFS = { 3: 'EMBER', 7: 'FLINT', 11: 'CINDER' };
+  const CHIEFS = { 5: 'INFERNO', 11: 'CYCLONE', 17: 'VORTEX' };
 
   function startRace(index, singleTrack) {
     const track = singleTrack ?? TRACKS[index];
@@ -134,7 +134,7 @@ function runGame(sprites, renderer, ctx) {
     screen = 'race';
     lastLap = 1;
     audio.unlock();
-    announce(`Race ${index + 1} of 12: ${track.name}. ${track.metres} metres, 3 laps${CHIEFS[index] && !singleTrack ? `. The Chief, ${CHIEFS[index]}, runs this final.` : '.'}`);
+    announce(`Race ${index + 1} of 18: ${track.name}. ${track.metres} metres, 3 laps${CHIEFS[index] && !singleTrack ? `. The Ace, ${CHIEFS[index]}, runs this final.` : '.'}`);
   }
 
   function endRace() {
@@ -147,12 +147,12 @@ function runGame(sprites, renderer, ctx) {
     // The workshop judges this race and hands over any parts it earned.
     const chief = race.racers.find((r) => r.isChief);
     if (chief && pos < race.results.order.indexOf(chief) + 1) {
-      garage.chiefsBeaten = Math.max(garage.chiefsBeaten, Math.floor(race.raceIndex / 4) + 1);
+      garage.chiefsBeaten = Math.max(garage.chiefsBeaten, Math.floor(race.raceIndex / 6) + 1);
     }
-    const cupComplete = [3, 7, 11].includes(race.raceIndex)
-      ? ['BRONZE', 'SILVER', 'GOLD'][Math.floor(race.raceIndex / 4)]
+    const cupComplete = [5, 11, 17].includes(race.raceIndex)
+      ? ['BRONZE', 'SILVER', 'GOLD'][Math.floor(race.raceIndex / 6)]
       : null;
-    const champion = race.raceIndex >= 11 && standings[0]?.name === 'ASH';
+    const champion = race.raceIndex >= 17 && standings[0]?.name === 'TEMPEST';
     const earned = awardParts(race, garage.owned, {
       cupComplete,
       champion,
@@ -172,9 +172,9 @@ function runGame(sprites, renderer, ctx) {
     if (pos <= 3) medals += 1;
     race.medalsWon = medals;
     saveJson('engine-no9.garage', garage);
-    announce(`Finished ${pos} of 12. ${pos <= 3 ? 'Medal!' : ''} ASH championship points: ${standings.find((s) => s.name === 'ASH').points}.${earned.length ? ` New parts: ${earned.map((p) => p.name).join(', ')}.` : ''}`);
+    announce(`Finished ${pos} of 18. ${pos <= 3 ? 'Medal!' : ''} TEMPEST championship points: ${standings.find((s) => s.name === 'TEMPEST').points}.${earned.length ? ` New parts: ${earned.map((p) => p.name).join(', ')}.` : ''}`);
     if (demo) {
-      demoSay(`finish pos=${pos} time=${race.results.playerTime.toFixed(2)} points=${standings.find((s) => s.name === 'ASH').points}`);
+      demoSay(`finish pos=${pos} time=${race.results.playerTime.toFixed(2)} points=${standings.find((s) => s.name === 'TEMPEST').points}`);
       demoDone = true;
       window.__demoDone = true;
     }
@@ -183,7 +183,7 @@ function runGame(sprites, renderer, ctx) {
   function backToMenu() {
     screen = 'menu';
     race = null;
-    announce('ENGINE No. 9 main menu.');
+    announce('REDLINE main menu.');
   }
 
   function driveInput() {
@@ -238,7 +238,7 @@ function runGame(sprites, renderer, ctx) {
     const actions = input.takeActions();
     const click = input.takeClick();
     if ((actions & ACTION_CONFIRM) || click) {
-      if (race.raceIndex >= 11) {
+      if (race.raceIndex >= 17) {
         try { window.localStorage.removeItem(CHAMP_KEY); } catch { /* ignore */ }
         standings = RACERS.map((d) => ({ name: d.name, color: d.color, points: 0 }));
         champStarted = false;
@@ -318,11 +318,11 @@ function runGame(sprites, renderer, ctx) {
     demoSay('start race 1 Kota Tua, autopilot driving');
     startRace(0);
   }
-  announce('ENGINE No. 9. Press Enter or click to start the championship.');
+  announce('REDLINE. Press Enter or click to start the championship.');
   requestAnimationFrame(frame);
 }
 
 boot().catch((err) => {
-  console.error('ENGINE No. 9 failed to start:', err);
-  document.title = 'ENGINE No. 9 failed to start';
+  console.error('REDLINE failed to start:', err);
+  document.title = 'REDLINE failed to start';
 });

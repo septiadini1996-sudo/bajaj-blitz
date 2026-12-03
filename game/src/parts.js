@@ -1,9 +1,9 @@
-// The 24 parts of the Engine No. 9 workshop: six per slot (engine, siren,
-// tyres, ladder). Parts are earned by driving — medals, feats and finishes —
-// and one part per slot bolts onto the player's engine, with a real bonus
+// The 24 parts of the REDLINE workshop: six per slot (engine, horn,
+// tyres, aero). Parts are earned by driving — medals, feats and finishes —
+// and one part per slot bolts onto the player's car, with a real bonus
 // the physics applies. The catalogue is the game's second collection,
-// alongside the 36 medals of the three cups.
-export const PART_SLOTS = ['ENGINE', 'SIREN', 'TYRES', 'LADDER'];
+// alongside the 54 medals of the three cups.
+export const PART_SLOTS = ['ENGINE', 'HORN', 'TYRES', 'AERO'];
 
 export const PARTS = [
   // ENGINE — top speed and acceleration.
@@ -11,15 +11,15 @@ export const PARTS = [
   { id: 'e2', slot: 'ENGINE', name: 'TWIN TURBO KIT', topKmh: 2, accel: 0, grip: 0, earn: 'Win any race' },
   { id: 'e3', slot: 'ENGINE', name: 'RACE CAMSHAFT', topKmh: 0, accel: 0.03, grip: 0, earn: '5 overtakes in one race' },
   { id: 'e4', slot: 'ENGINE', name: 'LIGHTWEIGHT FLYWHEEL', topKmh: 0, accel: 0.04, grip: 0, earn: 'Bronze Cup complete' },
-  { id: 'e5', slot: 'ENGINE', name: 'NITROUS PUMP LINE', topKmh: 3, accel: 0, grip: 0, earn: 'Beat a Chief' },
+  { id: 'e5', slot: 'ENGINE', name: 'NITROUS PUMP LINE', topKmh: 3, accel: 0, grip: 0, earn: 'Beat an Ace' },
   { id: 'e6', slot: 'ENGINE', name: 'GOLD CUP MOTOR', topKmh: 2, accel: 0.03, grip: 0, earn: 'Gold Cup complete' },
-  // SIREN — the traffic-parting reach and the boost it pays.
-  { id: 's1', slot: 'SIREN', name: 'CHROME SIREN', topKmh: 0, accel: 0, grip: 0, earn: '20 siren clearances in one race' },
-  { id: 's2', slot: 'SIREN', name: 'DUAL-TONE HORNS', topKmh: 0, accel: 0, grip: 0, earn: '35 siren clearances in one race' },
-  { id: 's3', slot: 'SIREN', name: 'STATION AMPLIFIER', topKmh: 0, accel: 0, grip: 0, earn: '50 siren clearances in one race' },
-  { id: 's4', slot: 'SIREN', name: 'LED LIGHT BAR', topKmh: 0, accel: 0, grip: 0, earn: 'Podium in the rain' },
-  { id: 's5', slot: 'SIREN', name: 'AIR-HORN ARRAY', topKmh: 0, accel: 0, grip: 0, earn: 'Win a cup final' },
-  { id: 's6', slot: 'SIREN', name: 'THE CHIEF\u2019S SIREN', topKmh: 1, accel: 0, grip: 0, earn: 'Beat all three Chiefs' },
+  // HORN — the traffic-parting reach and the boost it pays.
+  { id: 's1', slot: 'HORN', name: 'CHROME HORN', topKmh: 0, accel: 0, grip: 0, earn: '20 horn clearances in one race' },
+  { id: 's2', slot: 'HORN', name: 'DUAL-TONE HORNS', topKmh: 0, accel: 0, grip: 0, earn: '35 horn clearances in one race' },
+  { id: 's3', slot: 'HORN', name: 'AMPLIFIED ARRAY', topKmh: 0, accel: 0, grip: 0, earn: '50 horn clearances in one race' },
+  { id: 's4', slot: 'HORN', name: 'TRUMPET PAIR', topKmh: 0, accel: 0, grip: 0, earn: 'Podium in the rain' },
+  { id: 's5', slot: 'HORN', name: 'AIR-HORN ARRAY', topKmh: 0, accel: 0, grip: 0, earn: 'Win a cup final' },
+  { id: 's6', slot: 'HORN', name: 'THE ACE\u2019S HORN', topKmh: 1, accel: 0, grip: 0, earn: 'Beat all three Aces' },
   // TYRES — grip, which is corner speed.
   { id: 't1', slot: 'TYRES', name: 'STREET COMPOUND', topKmh: 0, accel: 0, grip: 0.02, earn: 'Finish any race' },
   { id: 't2', slot: 'TYRES', name: 'RAIN GROOVES', topKmh: 0, accel: 0, grip: 0.03, earn: 'Finish a rain race' },
@@ -27,13 +27,13 @@ export const PARTS = [
   { id: 't4', slot: 'TYRES', name: 'FOG SLICKS', topKmh: 0, accel: 0, grip: 0.03, earn: 'Finish a fog race' },
   { id: 't5', slot: 'TYRES', name: 'CERAMIC BRAKES', topKmh: 0, accel: 0, grip: 0.04, earn: '3 drift boosts in one race' },
   { id: 't6', slot: 'TYRES', name: 'CHAMPION COMPOUND', topKmh: 0, accel: 0, grip: 0.05, earn: 'Win the championship' },
-  // LADDER — the lean: drift and bump behaviour.
-  { id: 'l1', slot: 'LADDER', name: 'ALLOY LADDER', topKmh: 0, accel: 0.01, grip: 0, earn: 'Go airborne once' },
-  { id: 'l2', slot: 'LADDER', name: 'PIVOT MOUNT', topKmh: 0, accel: 0, grip: 0.02, earn: '3 smooth bumps in one race' },
-  { id: 'l3', slot: 'LADDER', name: 'TURNTABLE PLATE', topKmh: 0, accel: 0, grip: 0.02, earn: 'Win at Summit Pass' },
-  { id: 'l4', slot: 'LADDER', name: 'HYDRAULIC STABILISER', topKmh: 0, accel: 0, grip: 0.03, earn: 'Silver Cup complete' },
-  { id: 'l5', slot: 'LADDER', name: 'CARBON LADDER', topKmh: 1, accel: 0, grip: 0.02, earn: 'S grade in any race' },
-  { id: 'l6', slot: 'LADDER', name: 'THE LONG LADDER', topKmh: 1, accel: 0.02, grip: 0.02, earn: 'Collect 20 parts' },
+  // AERO — the lean: drift and bump behaviour.
+  { id: 'l1', slot: 'AERO', name: 'FRONT SPLITTER', topKmh: 0, accel: 0.01, grip: 0, earn: 'Go airborne once' },
+  { id: 'l2', slot: 'AERO', name: 'SIDE SKIRTS', topKmh: 0, accel: 0, grip: 0.02, earn: '3 smooth bumps in one race' },
+  { id: 'l3', slot: 'AERO', name: 'REAR DIFFUSER', topKmh: 0, accel: 0, grip: 0.02, earn: 'Win at Summit Pass' },
+  { id: 'l4', slot: 'AERO', name: 'ACTIVE AERO', topKmh: 0, accel: 0, grip: 0.03, earn: 'Silver Cup complete' },
+  { id: 'l5', slot: 'AERO', name: 'CARBON WING', topKmh: 1, accel: 0, grip: 0.02, earn: 'S grade in any race' },
+  { id: 'l6', slot: 'AERO', name: 'THE LONG WING', topKmh: 1, accel: 0.02, grip: 0.02, earn: 'Collect 20 parts' },
 ];
 
 /**

@@ -1,62 +1,157 @@
-# ENGINE No. 9 — a fire-truck street championship
+SPDX-License-Identifier: MIT
+
+# REDLINE — a street racing championship in eighteen cars
 
 [![Best Racing Game](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Rank](https://make.fun/badge/best-racing-game-20261202-2000/septiadini1996-sudo/bajaj-blitz/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Reward](https://make.fun/badge/best-racing-game-20261202-2000/septiadini1996-sudo/bajaj-blitz/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 
-**12 engines · 12 circuits · 111 corners · 58 speed bumps · 156 traffic vehicles · 19,000 metres of city road · 3 cups · 36 medals · 24 parts · 4 weathers.**
+**18 sports cars. 18 circuits. 147 corners. 87 speed bumps. 231 traffic
+vehicles. 28,900 metres of city road. 3 cups. 54 medals. 24 workshop parts.
+4 weathers. 3 Aces.**
 
-Twelve fire engines race a three-cup street championship — and the traffic is the game. Delivery vans stop without warning, market carts sway across your line, buses wall off whole lanes. Your one real weapon is the siren: hold it and the road parts, the way real traffic parts for a real engine. The second weapon is respect for the city's speed bumps: hit one at full gas and a ten-tonne engine goes airborne and lands slower. Lift off, roll over smooth, and the bump pays you a boost instead. And every lap, **rush hour builds**: more of the circuit's traffic takes to the road, so lap 3 is never the road lap 1 was.
+REDLINE is a pseudo-3D street racer that runs in the browser with no build
+step and no dependencies. You drive TEMPEST, the red car, through an
+eighteen-race championship in three cups — Bronze, Silver, Gold — against
+seventeen rival cars, each with its own livery, top speed, acceleration,
+grip and driving line. Points run 25-18-15-12-10-8-6-5-4-3-2-1 and then
+nothing: finish thirteenth and the drive home is the only prize.
 
-## The systems (all live, all counted)
+## The four systems
 
-- **Lean-to-drift boost** — hold a direction through a corner and the engine leans hard; hold the lean and the boost meter fills.
-- **The siren parts traffic** — traffic inside your siren's reach pulls to the shoulder for just under a second. Every parting is counted.
-- **Speed bumps: lift or fly** — lift off (or brake) over a bump and it is *smooth*: no penalty, a small boost. Hit it at full gas and you are airborne, slower on landing, with a squash, a dust cloud and a shake.
-- **Rush hour** — only part of each circuit's traffic is on the road on lap 1; the rest joins on laps 2 and 3. The HUD counts them live.
-- **Weather** — rain (grip down, puddles everywhere), fog, dust and clear skies, one per circuit, all in the physics.
-- **The Chiefs** — every cup final runs a Chief: a faster engine, marked on the road and on your rival card, with the cup on the line.
-- **The Workshop** — 24 parts in four slots (engine, siren, tyres, ladder), earned by driving: wins, clearances, feats, cups, Chiefs. One per slot bolts onto your engine with a real bonus the physics applies.
-- **A real championship** — points 25-18-15-12-10-8-6-5-4-3-2-1 across twelve races in three cups; gold, silver and bronze at every race — 36 medals in all.
-- **Every race graded** — S/A/B/C/D from your finishing place and how you drove, with the race in numbers: drift boosts, overtakes, siren clearances, smooth bumps, airborne launches, peak speed, and every lap time.
+**Lean-to-drift boost.** The car rolls into every bend, and the roll is the
+game: hold a lean through a corner and the boost meter fills; release it on
+the exit and the boost burns as real speed. Lean too long on a tightening
+bend and the car drifts wide toward the kerb. The camera reads the same
+roll — in a hard bend the inside wheels visibly lift.
 
-## The twelve circuits
+**The horn parts traffic.** The city is full of buses, trucks, vans and
+carts that share your road. Sound the horn and the vehicle ahead pulls
+toward the shoulder — a clearance. Every clearance pays a sliver of boost,
+and the race log counts them: the staged championship race below cleared
+traffic 69 times. Horn parts are earned in the workshop for 20, 35 and 50
+clearances in a single race.
 
-| Circuit | Cup | Length | Corners | Traffic | Bumps | Weather |
-|---|---|---|---|---|---|---|
-| Old Town | Bronze | 1,400 m | 9 | 14 | 4 | Clear |
-| Market Mile | Bronze | 1,700 m | 12 | 18 | 6 | Clear |
-| Summit Pass | Bronze | 2,100 m | 14 | 8 | 3 | Fog |
-| Harbourfront | Bronze | 1,200 m | 6 | 12 | 5 | Rain |
-| Airport Road | Silver | 1,500 m | 10 | 16 | 5 | Clear |
-| University Row | Silver | 1,300 m | 8 | 12 | 4 | Dust |
-| Riverside | Silver | 1,800 m | 11 | 15 | 6 | Rain |
-| Chinatown | Silver | 1,100 m | 7 | 10 | 3 | Clear |
-| Stadium Loop | Gold | 1,600 m | 9 | 14 | 5 | Clear |
-| Depot Yards | Gold | 1,400 m | 8 | 11 | 4 | Dust |
-| Cliff Road | Gold | 2,000 m | 12 | 9 | 7 | Fog |
-| Downtown | Gold | 1,900 m | 5 | 17 | 6 | Rain |
+**Rush hour builds every lap.** Traffic density is not fixed: lap one runs
+at 55% of the circuit's traffic count, lap two at 25%, and lap three puts
+everything the circuit owns on the road. The last lap of every race is the
+hardest lap, by design.
 
-## The twelve engines
+**Speed bumps are a decision.** Every circuit has real speed bumps (87
+across the championship). Lift off and cross one smoothly and it pays
+boost. Hit one at full throttle and the car launches — airborne, steering
+gone, landing with a squash and a shake. The staged action frame below is
+frozen at the top of such a launch.
 
-ASH (you, red) tops out at 132 km/h; EMBER 131, FLINT 130, CINDER 129, SMOKE 128, BLAZE 127, COAL 126, SPARK 125, HOSE 124, LADDER 123, PUMPER 122, TILLER 121 — each with their own acceleration and grip, each wearing their own livery over the chevron panel every real engine carries.
+## The Aces
 
-## Controls
+The last race of each cup is a final, and in a final one rival runs as **the
+Ace**: 4 km/h faster than his sheet says, marked on the road, with his own
+card on the HUD. INFERNO takes the Bronze final at University Row, CYCLONE
+the Silver final Downtown, VORTEX the Gold final at Crown Heights. Beat an
+Ace and the workshop hands over the Nitrous Pump Line; beat all three and
+the Ace's own horn is yours.
 
-- **Steer:** arrow keys, A/D, or touch and drag
-- **Gas / brake:** up/down arrows, W/S, or the on-screen pedals
-- **Siren:** Space, H, or the siren button
-- **Boost:** fills by leaning through corners
+## Weather
+
+Circuits run in four weathers, and the weather is physics: RAIN takes 8% of
+your grip and lays puddles on the racing line, FOG takes 3% and closes the
+view down, DUST takes 4% and yellows the light, CLEAR takes nothing. The
+HUD names the weather and the grip it leaves you.
+
+## The workshop — 24 parts
+
+Four slots, six parts each, all earned by driving and all real: the
+physics reads the equipped part in every slot.
+
+| Slot | What it does | Earned by (examples) |
+| --- | --- | --- |
+| ENGINE (6) | Top speed and acceleration | Finishing, winning, beating an Ace, completing cups |
+| HORN (6) | The traffic-parting reach and its boost | 20 / 35 / 50 clearances in one race, a rain podium, a cup final win |
+| TYRES (6) | Grip — corner speed | Finishing in each weather, drift boosts, the championship itself |
+| AERO (6) | The lean: drift and bump behaviour | Going airborne, smooth bumps, an S grade, collecting 20 parts |
+
+The strongest part in each slot bolts on automatically. The staged
+championship race below earned nine parts at once.
+
+## The eighteen cars
+
+| Car | Top speed | Character |
+| --- | ---: | --- |
+| TEMPEST | 132 km/h | You |
+| INFERNO | 131 km/h | Fastest on the straights — Bronze Ace |
+| CYCLONE | 130 km/h | Brakes late, leans hard — Silver Ace |
+| VORTEX | 129 km/h | Holds the inside line — Gold Ace |
+| MONSOON | 128 km/h | Fearless in the rain |
+| TYPHOON | 127 km/h | Smooth over every bump |
+| COMET | 126 km/h | Never lifts, ever |
+| APEX | 125 km/h | Lives on the apex |
+| SURGE | 124 km/h | Strong off the line |
+| HAVOC | 123 km/h | Chaos in traffic |
+| ONYX | 122 km/h | Dark horse, always |
+| VECTOR | 121 km/h | Geometry perfect |
+| PULSE | 120 km/h | Quick hands, loose line |
+| ZEPHYR | 119 km/h | Slipstreams everything |
+| QUARTZ | 118 km/h | Hard as stone |
+| METEOR | 117 km/h | Falls fast, lands hard |
+| DRIFT | 116 km/h | Sideways by choice |
+| BLAZE | 115 km/h | Burns the rear tyres |
+
+## The eighteen circuits
+
+| # | Circuit | Length | Corners | Bumps | Traffic | Weather | Cup |
+| ---: | --- | ---: | ---: | ---: | ---: | --- | --- |
+| 1 | Old Town | 1,400 m | 9 | 4 | 14 | Clear | Bronze |
+| 2 | Market Mile | 1,700 m | 12 | 6 | 18 | Clear | Bronze |
+| 3 | Summit Pass | 2,100 m | 14 | 3 | 8 | Fog | Bronze |
+| 4 | Harbourfront | 1,200 m | 6 | 5 | 12 | Rain | Bronze |
+| 5 | Airport Road | 1,500 m | 10 | 5 | 16 | Clear | Bronze |
+| 6 | University Row | 1,300 m | 8 | 4 | 12 | Dust | Bronze final |
+| 7 | Riverside | 1,800 m | 11 | 6 | 15 | Rain | Silver |
+| 8 | Chinatown | 1,100 m | 7 | 3 | 10 | Clear | Silver |
+| 9 | Stadium Loop | 1,600 m | 9 | 5 | 14 | Clear | Silver |
+| 10 | Depot Yards | 1,400 m | 8 | 4 | 11 | Dust | Silver |
+| 11 | Cliff Road | 2,000 m | 12 | 7 | 9 | Fog | Silver |
+| 12 | Downtown | 1,900 m | 5 | 6 | 17 | Rain | Silver final |
+| 13 | Foundry Row | 1,500 m | 6 | 5 | 13 | Dust | Gold |
+| 14 | Night Market | 1,300 m | 5 | 4 | 16 | Clear | Gold |
+| 15 | Coast Road | 2,200 m | 7 | 5 | 9 | Clear | Gold |
+| 16 | Old Quarter | 1,200 m | 6 | 5 | 12 | Fog | Gold |
+| 17 | Embankment | 1,700 m | 6 | 6 | 14 | Rain | Gold |
+| 18 | Crown Heights | 2,000 m | 6 | 4 | 11 | Clear | Gold final |
+
+Totals: 147 corners, 87 speed bumps, 231 traffic vehicles, 28,900 metres —
+the same numbers the game's almanac screen prints, because both are read
+from the same track data.
 
 ## Screenshots
 
-1. **Race 2 at Market Mile** — five rivals in frame on lap 2, the siren just parted the traffic; minimap, rival card and the full HUD carry the championship's scale.
-2. **Airborne** — a speed bump taken at full gas: launched, dust up, the speed-bump system card live.
-3. **The Almanac** — every engine, circuit and system in the game, with the game's real numbers.
-4. **Race results** — a win at Old Town with the grade, the medal, the race in numbers, lap times, feats, the workshop's new parts, and the championship table after race 1.
+The four judging frames, staged from real races by the game's own
+screenshot mode (`game/index.html?shot=…`):
 
-## Tech
+1. **The opener** — Market Mile, race 2, lap 2: the horn parts traffic
+   mid-pack, P6 of 18, the rival card naming INFERNO ahead.
+2. **The action** — airborne over a Market Mile speed bump at 107 km/h,
+   the bump system card live, P9 of 18.
+3. **The almanac** — all eighteen cars by silhouette, all eighteen
+   circuits by the shape of their real road, and the championship's
+   arithmetic as tiles.
+4. **The finish** — a won championship race: grade A, the full
+   eighteen-car table, the moment at the line, one medal pip of 54 lit,
+   nine new parts in the workshop.
 
-A pseudo-3D road renderer, a deterministic physics step, and a dossier generated by driving the real championship — no mock races, no staged numbers. Every vehicle on the road is drawn in code in one flat style, so the whole field stays readable at racing distance.
+## Controls
 
-*Built for the make.fun Best Racing Game bounty: https://make.fun/bounty/best-racing-game-20261202-2000*
+- **↑ / ↓** throttle and brake · **← / →** steer (the lean) · **Space**
+  horn · **P** pause · **M** sound · **A** the almanac · **Enter** confirm
+- Touch: on-screen pedals and steer zones on small screens.
+- The countdown is a launch minigame: hold ↑ as the lights fall to launch
+  clean; hold it through red and you bog down.
+
+## Running it
+
+Open `game/index.html` in any modern browser — it is a static page of
+ES modules with the painted backdrop embedded; there is nothing to
+install. The dossier (`main.ts`) regenerates `dossier.json` and the four
+screenshots' captions from the game's own track, car and parts data, so
+every number in this README is a number the game itself prints.

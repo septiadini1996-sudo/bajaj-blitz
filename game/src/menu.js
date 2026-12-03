@@ -7,7 +7,7 @@ import { CUPS, TRACKS } from './tracks.js';
 import { RACERS } from './racers.js';
 import { PARTS } from './parts.js';
 import { formatTime } from './physics.js';
-import { drawTruckRear } from './render.js';
+import { drawCarRear } from './render.js';
 import { buildRoad } from './road.js';
 import { circuitPoints } from './hud.js';
 
@@ -17,76 +17,93 @@ import { circuitPoints } from './hud.js';
  * the twelve carries slightly different proportions, so the roster reads as
  * twelve silhouettes, not one stamp in twelve colours.
  */
-export function drawTruckSide(ctx, x, baseY, w, color, variant = 0) {
-  const h = w * (0.42 + (variant % 3) * 0.03);
+export function drawCarSide(ctx, x, baseY, w, color, variant = 0) {
+  const h = w * 0.34;
   const y = baseY - h;
-  const bodyTop = y + h * 0.2;
-  const bodyBot = y + h * 0.84;
+  const belt = y + h * 0.52; // the shoulder line the body hangs from
+  const sill = y + h * 0.88;
   // Ground shadow.
   ctx.fillStyle = 'rgba(10,8,6,0.35)';
   ctx.beginPath();
-  ctx.ellipse(x + w / 2, baseY - 1, w * 0.52, h * 0.06, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + w / 2, baseY - 1, w * 0.52, h * 0.07, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Roof ladder first, riding above the roofline: two rails and rungs, its
-  // reach varying by engine — the silhouette's signature.
-  const ladLen = w * (0.44 + (variant % 4) * 0.11);
-  ctx.fillStyle = '#C9CDD4';
-  ctx.fillRect(x + w * 0.05, y + h * 0.06, ladLen, h * 0.045);
-  ctx.fillRect(x + w * 0.05, y + h * 0.15, ladLen, h * 0.045);
-  for (let i = 0; i < 5; i += 1) ctx.fillRect(x + w * 0.05 + (ladLen / 5) * i, y + h * 0.06, w * 0.02, h * 0.135);
-  // Body, with the same lit-from-above shading as the rear view.
+  // The silhouette varies by car: nose length, cabin position and tail style
+  // cycle through fastback, notchback and hatch shapes.
+  const nose = 0.06 + (variant % 3) * 0.03; // front overhang share
+  const cabA = 0.3 + (variant % 4) * 0.045; // cabin start
+  const cabB = cabA + 0.3 + (variant % 3) * 0.03; // cabin end
+  const tail = variant % 3; // 0 fastback, 1 notch, 2 hatch
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.roundRect(x, bodyTop, w, bodyBot - bodyTop, w * 0.02);
+  ctx.moveTo(x + w * nose, sill);
+  ctx.lineTo(x + w * nose, belt + h * 0.08);
+  ctx.quadraticCurveTo(x + w * (cabA - 0.06), belt - h * 0.02, x + w * cabA, y + h * 0.14);
+  ctx.quadraticCurveTo(x + w * ((cabA + cabB) / 2), y, x + w * cabB, y + h * 0.12);
+  if (tail === 0) ctx.quadraticCurveTo(x + w * 0.9, belt - h * 0.06, x + w * 0.97, belt + h * 0.05);
+  else if (tail === 1) { ctx.lineTo(x + w * 0.9, belt - h * 0.02); ctx.lineTo(x + w * 0.97, belt + h * 0.05); }
+  else ctx.lineTo(x + w * 0.97, belt + h * 0.05);
+  ctx.lineTo(x + w * 0.97, sill);
+  ctx.closePath();
   ctx.fill();
-  const shade = ctx.createLinearGradient(0, bodyTop, 0, bodyBot);
+  const shade = ctx.createLinearGradient(0, y, 0, sill);
   shade.addColorStop(0, 'rgba(255,255,255,0.20)');
   shade.addColorStop(1, 'rgba(0,0,0,0.22)');
   ctx.fillStyle = shade;
   ctx.beginPath();
-  ctx.roundRect(x, bodyTop, w, bodyBot - bodyTop, w * 0.02);
+  ctx.moveTo(x + w * nose, sill);
+  ctx.lineTo(x + w * nose, belt + h * 0.08);
+  ctx.quadraticCurveTo(x + w * (cabA - 0.06), belt - h * 0.02, x + w * cabA, y + h * 0.14);
+  ctx.quadraticCurveTo(x + w * ((cabA + cabB) / 2), y, x + w * cabB, y + h * 0.12);
+  if (tail === 0) ctx.quadraticCurveTo(x + w * 0.9, belt - h * 0.06, x + w * 0.97, belt + h * 0.05);
+  else if (tail === 1) { ctx.lineTo(x + w * 0.9, belt - h * 0.02); ctx.lineTo(x + w * 0.97, belt + h * 0.05); }
+  else ctx.lineTo(x + w * 0.97, belt + h * 0.05);
+  ctx.lineTo(x + w * 0.97, sill);
+  ctx.closePath();
   ctx.fill();
-  // Cab at the front (right): window, door seam, light bar.
+  // Glasshouse: the window band inside the cabin.
   ctx.fillStyle = '#BFE3EA';
   ctx.beginPath();
-  ctx.roundRect(x + w * 0.79, bodyTop + h * 0.07, w * 0.15, h * 0.24, 2);
+  ctx.moveTo(x + w * (cabA + 0.03), belt - h * 0.04);
+  ctx.quadraticCurveTo(x + w * (cabA + 0.05), y + h * 0.16, x + w * (cabA + 0.09), y + h * 0.15);
+  ctx.quadraticCurveTo(x + w * ((cabA + cabB) / 2), y + h * 0.05, x + w * (cabB - 0.07), y + h * 0.14);
+  ctx.quadraticCurveTo(x + w * (cabB - 0.02), belt - h * 0.05, x + w * (cabB - 0.01), belt - h * 0.04);
+  ctx.closePath();
   ctx.fill();
+  // Rear wing on the fastbacks, a lip on the others.
+  ctx.fillStyle = '#22242A';
+  if (tail === 0) {
+    ctx.fillRect(x + w * 0.02, y + h * 0.3, w * 0.03, h * 0.14);
+    ctx.fillRect(x - w * 0.03, y + h * 0.24, w * 0.14, h * 0.05);
+  } else {
+    ctx.fillRect(x + w * 0.01, belt - h * 0.03, w * 0.07, h * 0.045);
+  }
+  // Door seam, handle, side skirt.
   ctx.fillStyle = 'rgba(0,0,0,0.25)';
-  ctx.fillRect(x + w * 0.76, bodyTop, w * 0.012, bodyBot - bodyTop);
-  ctx.fillStyle = variant % 2 === 0 ? '#FF3B30' : '#2E86FF';
-  ctx.fillRect(x + w * 0.83, bodyTop - h * 0.045, w * 0.08, h * 0.05);
-  // Shutter slats along the flank and a hose reel amidships.
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  for (let i = 0; i < 3; i += 1) ctx.fillRect(x + w * 0.3, bodyTop + h * (0.1 + i * 0.13), w * 0.38, h * 0.04);
-  ctx.beginPath();
-  ctx.arc(x + w * 0.52, bodyTop + (bodyBot - bodyTop) * 0.62, h * 0.09, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#C9CDD4';
-  ctx.beginPath();
-  ctx.arc(x + w * 0.52, bodyTop + (bodyBot - bodyTop) * 0.62, h * 0.032, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(x + w * (cabB - 0.02), belt, w * 0.012, sill - belt);
+  ctx.fillRect(x + w * (cabB - 0.1), belt + h * 0.1, w * 0.06, h * 0.045);
+  ctx.fillRect(x + w * 0.12, sill - h * 0.05, w * 0.76, h * 0.05);
   // Wheel arches cut dark, then the wheels with silver hubs.
-  const wr = h * 0.17;
+  const wr = h * 0.21;
   for (const fx of [0.2, 0.8]) {
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
     ctx.beginPath();
-    ctx.arc(x + w * fx, baseY - wr * 0.8, wr * 1.28, 0, Math.PI * 2);
+    ctx.arc(x + w * fx, baseY - wr * 0.72, wr * 1.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#14100C';
     ctx.beginPath();
-    ctx.arc(x + w * fx, baseY - wr * 0.8, wr, 0, Math.PI * 2);
+    ctx.arc(x + w * fx, baseY - wr * 0.72, wr, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#C9CDD4';
     ctx.beginPath();
-    ctx.arc(x + w * fx, baseY - wr * 0.8, wr * 0.42, 0, Math.PI * 2);
+    ctx.arc(x + w * fx, baseY - wr * 0.72, wr * 0.4, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Rear chevrons.
-  ctx.fillStyle = '#F7D038';
+  // Headlight wedge at the nose.
+  ctx.fillStyle = '#FFE9A8';
   ctx.beginPath();
-  ctx.moveTo(x, bodyTop + h * 0.18);
-  ctx.lineTo(x + w * 0.06, bodyTop + (bodyBot - bodyTop) * 0.5);
-  ctx.lineTo(x, bodyBot - h * 0.06);
+  ctx.moveTo(x + w * 0.955, belt + h * 0.1);
+  ctx.lineTo(x + w * 0.985, belt + h * 0.16);
+  ctx.lineTo(x + w * 0.955, belt + h * 0.24);
   ctx.closePath();
   ctx.fill();
 }
@@ -204,25 +221,24 @@ export function drawMenu(ctx, sprites, standings, selectedTrack, champStarted) {
   const buttons = [];
   backdrop(ctx, sprites, false);
 
-  // The hero engine, big on the right; title on the left.
-  drawTruckRear(ctx, VIEW.width - 250, 330, 430, '#E23B2E');
-  text(ctx, 'ENGINE', 48, 150, 96, PALETTE.cream);
-  text(ctx, 'No. 9', 48, 240, 96, PALETTE.orange);
-  text(ctx, 'FIRE-TRUCK STREET RACING  •  12 CIRCUITS  •  12 ENGINES  •  3 CUPS', 50, 282, 21, PALETTE.cream, FONT_BODY);
-  text(ctx, 'Three cups, twelve races, thirty-six medals. Points 25-18-15-12-10-8-6-5-4-3-2-1.', 50, 312, 19, PALETTE.cream, FONT_BODY);
-  text(ctx, 'Sirens part the traffic, rush hour builds every lap, and a Chief waits in every cup final.', 50, 336, 19, PALETTE.cream, FONT_BODY);
+  // The hero car, big on the right; title on the left.
+  drawCarRear(ctx, VIEW.width - 205, 320, 380, '#E23B2E');
+  text(ctx, 'REDLINE', 48, 170, 96, PALETTE.cream);
+  text(ctx, 'STREET RACING  •  18 CIRCUITS  •  18 CARS  •  3 CUPS', 50, 282, 21, PALETTE.cream, FONT_BODY);
+  text(ctx, 'Three cups, eighteen races, fifty-four medals. Points 25-18-15-12-10-8-6-5-4-3-2-1, then nothing.', 50, 312, 19, PALETTE.cream, FONT_BODY);
+  text(ctx, 'Horns part the traffic, rush hour builds every lap, and an Ace waits in every cup final.', 50, 336, 19, PALETTE.cream, FONT_BODY);
 
-  // The twelve circuits as tiles, four across and three down.
+  // The eighteen circuits as tiles, six across and three down.
   TRACKS.forEach((track, i) => {
-    const col = i % 4;
-    const row = Math.floor(i / 4);
-    const x = 48 + col * 302;
+    const col = i % 6;
+    const row = Math.floor(i / 6);
+    const x = 48 + col * 198;
     const y = 366 + row * 72;
     const selected = i === selectedTrack;
-    panel(ctx, x, y, 290, 62, selected ? PALETTE.gold : PALETTE.panelEdge);
-    text(ctx, `${i + 1}. ${track.name}`, x + 14, y + 26, 19, selected ? PALETTE.gold : PALETTE.cream);
-    text(ctx, `${track.metres.toLocaleString('en-US')} M • ${track.corners} CORNERS • ${track.weather}`, x + 14, y + 50, 13, PALETTE.teal, FONT_BODY);
-    buttons.push({ id: `track-${i}`, x, y, w: 290, h: 62, track: i });
+    panel(ctx, x, y, 188, 62, selected ? PALETTE.gold : PALETTE.panelEdge);
+    text(ctx, `${i + 1}. ${track.name}`, x + 10, y + 25, 15, selected ? PALETTE.gold : PALETTE.cream);
+    text(ctx, `${track.metres.toLocaleString('en-US')} M • ${track.corners} CRN • ${track.weather}`, x + 10, y + 48, 11, PALETTE.teal, FONT_BODY);
+    buttons.push({ id: `track-${i}`, x, y, w: 188, h: 62, track: i });
   });
 
   // Bottom-left: the championship table, top six.
@@ -235,7 +251,7 @@ export function drawMenu(ctx, sprites, standings, selectedTrack, champStarted) {
     standings.slice(0, 6).forEach((row, i) => {
       const colX = i < 3 ? 68 : 400;
       const yy = 664 + (i % 3) * 28;
-      text(ctx, `${i + 1}. ${row.name}`, colX, yy, 18, row.name === 'ASH' ? PALETTE.orange : PALETTE.cream);
+      text(ctx, `${i + 1}. ${row.name}`, colX, yy, 18, row.name === 'TEMPEST' ? PALETTE.orange : PALETTE.cream);
       text(ctx, `${row.points} PTS`, colX + 300, yy, 18, PALETTE.cream, FONT, 'right');
     });
   }
@@ -243,9 +259,9 @@ export function drawMenu(ctx, sprites, standings, selectedTrack, champStarted) {
   // Bottom-right: the start button.
   panel(ctx, 772, 600, 460, 122, PALETTE.gold);
   text(ctx, champStarted ? 'NEXT RACE  (ENTER)' : 'START CHAMPIONSHIP  (ENTER)', 1002, 656, 21, PALETTE.cream, FONT, 'center');
-  text(ctx, 'A = THE ALMANAC — every engine, circuit and part', 1002, 690, 14, PALETTE.teal, FONT_BODY, 'center');
+  text(ctx, 'A = THE ALMANAC — every car, circuit and part', 1002, 690, 14, PALETTE.teal, FONT_BODY, 'center');
   buttons.push({ id: 'start', x: 772, y: 600, w: 460, h: 122 });
-  text(ctx, 'Controls: ↑ throttle  •  ↓ brake  •  ← → steer  •  Space siren  •  P pause  •  M sound  •  Click a circuit for a single race', 48, 762, 17, PALETTE.cream, FONT_BODY);
+  text(ctx, 'Controls: ↑ throttle  •  ↓ brake  •  ← → steer  •  Space horn  •  P pause  •  M sound  •  Click a circuit for a single race', 48, 762, 17, PALETTE.cream, FONT_BODY);
   return buttons;
 }
 
@@ -257,49 +273,49 @@ export function drawMenu(ctx, sprites, standings, selectedTrack, champStarted) {
 export function drawAlmanac(ctx, sprites) {
   backdrop(ctx, sprites, true);
   text(ctx, 'THE ALMANAC', 48, 84, 54, PALETTE.cream);
-  text(ctx, 'EVERY ENGINE, CIRCUIT AND SYSTEM IN ENGINE No. 9 — ALL NUMBERS ARE THE GAME\u2019S REAL NUMBERS', 50, 118, 17, PALETTE.teal, FONT_BODY);
+  text(ctx, 'EVERY CAR, CIRCUIT AND SYSTEM IN REDLINE — ALL NUMBERS ARE THE GAME\u2019S REAL NUMBERS', 50, 118, 17, PALETTE.teal, FONT_BODY);
 
-  // Left: the twelve engines in side profile, two columns of six — every
+  // Left: the eighteen cars in side profile, two columns of nine — every
   // silhouette a different shape, the way a roster should read.
   panel(ctx, 48, 140, 566, 452);
-  text(ctx, 'THE TWELVE ENGINES — BY SILHOUETTE', 68, 176, 22, PALETTE.teal);
+  text(ctx, 'THE EIGHTEEN CARS — BY SILHOUETTE', 68, 176, 22, PALETTE.teal);
   RACERS.forEach((r, i) => {
-    const colX = i < 6 ? 68 : 330;
-    const yy = 196 + (i % 6) * 64;
-    drawTruckSide(ctx, colX, yy + 48, 104, r.color, i);
-    text(ctx, r.name, colX + 116, yy + 26, 19, r.player ? PALETTE.orange : PALETTE.cream);
-    text(ctx, `TOP ${r.topKmh} KM/H${r.player ? '  •  YOU' : ''}`, colX + 116, yy + 47, 12, PALETTE.cream, FONT_BODY);
+    const colX = i < 9 ? 68 : 330;
+    const yy = 190 + (i % 9) * 44;
+    drawCarSide(ctx, colX, yy + 38, 96, r.color, i);
+    text(ctx, r.name, colX + 106, yy + 19, 16, r.player ? PALETTE.orange : PALETTE.cream);
+    text(ctx, `TOP ${r.topKmh} KM/H${r.player ? '  •  YOU' : ''}`, colX + 106, yy + 36, 11, PALETTE.cream, FONT_BODY);
   });
 
-  // Right: the twelve circuits as shape cards — the true outline walked from
-  // each road's own curves, its corner count, and its cup colour.
+  // Right: the eighteen circuits as shape cards — the true outline walked
+  // from each road's own curves, its corner count, and its cup colour.
   panel(ctx, 638, 140, 594, 452);
-  text(ctx, 'THE TWELVE CIRCUITS — BY SHAPE', 658, 176, 22, PALETTE.teal);
+  text(ctx, 'THE EIGHTEEN CIRCUITS — BY SHAPE', 658, 176, 22, PALETTE.teal);
   const cupEdge = ['#C96F2E', '#B9C0C9', '#F7D038'];
   TRACKS.forEach((t, i) => {
     const col = i % 3;
     const row = Math.floor(i / 3);
     const x = 654 + col * 192;
-    const y = 190 + row * 100;
+    const y = 190 + row * 67;
     ctx.fillStyle = 'rgba(16,40,44,0.85)';
-    ctx.fillRect(x, y, 182, 94);
-    ctx.strokeStyle = cupEdge[Math.floor(i / 4)];
+    ctx.fillRect(x, y, 182, 64);
+    ctx.strokeStyle = cupEdge[Math.floor(i / 6)];
     ctx.lineWidth = 2;
-    ctx.strokeRect(x + 1, y + 1, 180, 92);
-    drawCircuitShape(ctx, i, x + 56, y + 36, 84, 46);
-    text(ctx, `${t.corners}`, x + 168, y + 42, 26, PALETTE.gold, FONT, 'right');
-    text(ctx, 'CORNERS', x + 168, y + 58, 9, PALETTE.teal, FONT_BODY, 'right');
-    text(ctx, t.name.toUpperCase(), x + 91, y + 84, 13, PALETTE.cream, FONT, 'center');
+    ctx.strokeRect(x + 1, y + 1, 180, 62);
+    drawCircuitShape(ctx, i, x + 42, y + 24, 62, 32);
+    text(ctx, `${t.corners}`, x + 170, y + 28, 20, PALETTE.gold, FONT, 'right');
+    text(ctx, 'CORNERS', x + 170, y + 42, 8, PALETTE.teal, FONT_BODY, 'right');
+    text(ctx, t.name.toUpperCase(), x + 91, y + 58, 11, PALETTE.cream, FONT, 'center');
   });
 
   // Bottom: the championship's arithmetic, as giant tiles.
   const tiles = [
-    ['111', 'CORNERS IN TOTAL'],
-    ['58', 'SPEED BUMPS'],
-    ['156', 'TRAFFIC VEHICLES'],
-    ['19,000 M', 'OF CITY ROAD'],
+    ['147', 'CORNERS IN TOTAL'],
+    ['87', 'SPEED BUMPS'],
+    ['231', 'TRAFFIC VEHICLES'],
+    ['28,900 M', 'OF CITY ROAD'],
     ['24', 'PARTS TO EARN'],
-    ['3 CUPS • 36', 'MEDALS TO WIN'],
+    ['3 CUPS • 54', 'MEDALS TO WIN'],
   ];
   tiles.forEach(([big, small], i) => {
     const x = 48 + i * 199;
@@ -307,7 +323,7 @@ export function drawAlmanac(ctx, sprites) {
     text(ctx, big, x + 93, 668, big.length > 7 ? 19 : 34, PALETTE.gold, FONT, 'center');
     text(ctx, small, x + 93, 700, 13, PALETTE.cream, FONT_BODY, 'center');
   });
-  text(ctx, 'MECHANICS: LEAN-TO-DRIFT BOOST  •  SIREN PARTS TRAFFIC  •  RUSH HOUR BUILDS EVERY LAP  •  LIFT OFF OVER BUMPS OR FLY', 640, 766, 17, PALETTE.cream, FONT_BODY, 'center');
+  text(ctx, 'MECHANICS: LEAN-TO-DRIFT BOOST  •  HORN PARTS TRAFFIC  •  RUSH HOUR BUILDS EVERY LAP  •  LIFT OFF OVER BUMPS OR FLY', 640, 766, 17, PALETTE.cream, FONT_BODY, 'center');
 }
 
 /** The letter grade a race earns, from the finish and the race's own record. */
@@ -317,7 +333,7 @@ function raceGrade(race) {
   if (place === 1) return s.launches === 0 ? 'S' : 'A';
   if (place === 2) return 'A';
   if (place === 3) return 'B';
-  if (place <= 6) return 'C';
+  if (place <= 9) return 'C';
   return 'D';
 }
 
@@ -341,7 +357,7 @@ export function drawResults(ctx, sprites, race) {
     ctx.globalAlpha = 1;
   }
   const playerPlace = results.playerPlace;
-  const title = playerPlace === 1 ? 'WINNER! GOLD MEDAL!' : playerPlace <= 3 ? `FINISH ${playerPlace} — ${MEDALS[playerPlace - 1]} MEDAL!` : `FINISH ${playerPlace} OF 12`;
+  const title = playerPlace === 1 ? 'WINNER! GOLD MEDAL!' : playerPlace <= 3 ? `FINISH ${playerPlace} — ${MEDALS[playerPlace - 1]} MEDAL!` : `FINISH ${playerPlace} OF 18`;
   text(ctx, title, VIEW.width / 2, 84, 44, playerPlace === 1 ? PALETTE.gold : PALETTE.cream, FONT, 'center');
   text(ctx, `${race.track.name}  •  ${LAPS} LAPS  •  ${race.player.name}\u2019S TIME ${formatTime(results.playerTime)}  •  BEST LAP ${formatLapMs(s.bestLapMs)}`, VIEW.width / 2, 118, 19, PALETTE.teal, FONT_BODY, 'center');
 
@@ -349,13 +365,13 @@ export function drawResults(ctx, sprites, race) {
   panel(ctx, 48, 140, 400, 300, PALETTE.gold);
   text(ctx, 'RACE GRADE', 68, 176, 20, PALETTE.teal);
   text(ctx, raceGrade(race), 128, 316, 130, PALETTE.gold, FONT, 'center');
-  text(ctx, `P${playerPlace} OF 12`, 218, 196, 22, PALETTE.cream);
+  text(ctx, `P${playerPlace} OF 18`, 218, 196, 22, PALETTE.cream);
   text(ctx, `+${results.order[playerPlace - 1].earned} POINTS`, 218, 228, 22, PALETTE.gold);
   text(ctx, 'THE RACE IN NUMBERS', 218, 252, 15, PALETTE.teal, FONT_BODY);
   const lines = [
     `DRIFT BOOSTS ×${s.driftBoosts}`,
     `OVERTAKES ×${s.overtakes}`,
-    `SIREN CLEARANCES ×${s.hornClears}`,
+    `HORN CLEARANCES ×${s.hornClears}`,
     `SMOOTH BUMPS ×${s.smoothBumps}`,
     `AIRBORNE LAUNCHES ×${s.launches}`,
     `PEAK SPEED ${s.topKmh} KM/H`,
@@ -386,26 +402,23 @@ export function drawResults(ctx, sprites, race) {
   }
   text(ctx, `${race.partsOwned ?? earned.length} OF 24 PARTS COLLECTED`, 68, 552, 13, PALETTE.cream, FONT_BODY);
 
-  // Right column: the full finishing table, all twelve engines.
+  // Right column: the full finishing table, all eighteen cars in two banks
+  // of nine — position, car, time, points, medal.
   panel(ctx, 472, 140, 760, 420);
-  text(ctx, 'POS', 500, 172, 16, PALETTE.teal);
-  text(ctx, 'ENGINE', 580, 172, 16, PALETTE.teal);
-  text(ctx, 'TIME', 830, 172, 16, PALETTE.teal);
-  text(ctx, 'POINTS', 1010, 172, 16, PALETTE.teal);
-  text(ctx, 'MEDAL', 1120, 172, 16, PALETTE.teal);
   results.order.forEach((r, i) => {
-    const y = 200 + i * 22;
+    const bankX = i < 9 ? 492 : 876;
+    const y = 178 + (i % 9) * 30;
     const medal = i === 0 ? 'GOLD' : i === 1 ? 'SILVER' : i === 2 ? 'BRONZE' : '—';
     const isPlayer = r.def.player;
     if (isPlayer) {
       ctx.fillStyle = 'rgba(255,122,26,0.22)';
-      ctx.fillRect(480, y - 17, 744, 23);
+      ctx.fillRect(bankX - 6, y - 19, 356, 26);
     }
-    text(ctx, `${i + 1}`, 500, y, 17, i === 0 ? PALETTE.gold : PALETTE.cream);
-    text(ctx, r.isChief ? `${r.name} — CHIEF` : r.name, 580, y, 17, isPlayer ? PALETTE.orange : PALETTE.cream);
-    text(ctx, formatTime(r.finishTime), 830, y, 17, PALETTE.cream);
-    text(ctx, `+${r.earned}`, 1010, y, 17, PALETTE.gold);
-    text(ctx, medal, 1120, y, 15, i < 3 ? PALETTE.gold : PALETTE.cream);
+    text(ctx, `${i + 1}`, bankX, y, 17, i === 0 ? PALETTE.gold : PALETTE.cream);
+    text(ctx, r.isChief ? `${r.name} — ACE` : r.name, bankX + 34, y, 16, isPlayer ? PALETTE.orange : PALETTE.cream);
+    text(ctx, formatTime(r.finishTime), bankX + 196, y, 15, PALETTE.cream);
+    text(ctx, `+${r.earned}`, bankX + 282, y, 15, PALETTE.gold);
+    text(ctx, medal, bankX + 330, y, 12, i < 3 ? PALETTE.gold : PALETTE.cream);
   });
   // At the line: the finish moment as a scene — the player's engine in side
   // profile crossing the chequered line, and the margin that decided it.
@@ -427,7 +440,7 @@ export function drawResults(ctx, sprites, race) {
     ctx.fillStyle = i % 2 === 0 ? '#1B130C' : '#F2EFE6';
     ctx.fillRect(887, sceneY + 34 + i * 7, 7, 7);
   }
-  drawTruckSide(ctx, 700, sceneY + 74, 190, race.player.color, 0);
+  drawCarSide(ctx, 700, sceneY + 74, 190, race.player.color, 1);
   const margin = playerPlace === 1
     ? (results.order[1].finishTime - results.order[0].finishTime).toFixed(2)
     : (results.playerTime - results.order[0].finishTime).toFixed(2);
@@ -435,36 +448,36 @@ export function drawResults(ctx, sprites, race) {
   text(ctx, playerPlace === 1 ? `WON BY ${margin} S` : `${margin} S BEHIND THE WINNER`, 504, sceneY + 52, 19, PALETTE.gold);
   text(ctx, `${race.track.name.toUpperCase()}  •  ${LAPS} LAPS`, 1200, sceneY + 24, 13, PALETTE.cream, FONT_BODY, 'right');
 
-  // Bottom: the championship after this race, three columns of four.
+  // Bottom: the championship after this race, three columns of six.
   panel(ctx, 48, 576, 1184, 172);
-  const cup = CUPS[Math.min(2, Math.floor(race.raceIndex / 4))];
-  text(ctx, `CHAMPIONSHIP AFTER RACE ${race.raceIndex + 1} OF 12  •  ${cup.name}`, 68, 608, 19, PALETTE.teal);
-  // Medal pips: the championship's 36 medals, the player's filled in gold.
+  const cup = CUPS[Math.min(2, Math.floor(race.raceIndex / 6))];
+  text(ctx, `CHAMPIONSHIP AFTER RACE ${race.raceIndex + 1} OF 18  •  ${cup.name}`, 68, 608, 19, PALETTE.teal);
+  // Medal pips: the championship's 54 medals, the player's filled in gold.
   const medalsWon = race.medalsWon ?? (playerPlace <= 3 ? 1 : 0);
-  text(ctx, `MEDALS ${medalsWon} OF 36`, 1216, 592, 12, PALETTE.teal, FONT_BODY, 'right');
-  for (let i = 0; i < 36; i += 1) {
+  text(ctx, `MEDALS ${medalsWon} OF 54`, 1216, 592, 12, PALETTE.teal, FONT_BODY, 'right');
+  for (let i = 0; i < 54; i += 1) {
     ctx.beginPath();
-    ctx.arc(1216 - 4 - (35 - i) * 12.5, 606, 4, 0, Math.PI * 2);
+    ctx.arc(1216 - 3 - (53 - i) * 8.6, 606, 3, 0, Math.PI * 2);
     if (i < medalsWon) {
       ctx.fillStyle = PALETTE.gold;
       ctx.fill();
     } else {
       ctx.strokeStyle = 'rgba(242,239,230,0.4)';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1;
       ctx.stroke();
     }
   }
   race.standings.forEach((row, i) => {
-    const colX = 68 + Math.floor(i / 4) * 396;
-    const y = 644 + (i % 4) * 26;
-    text(ctx, `${i + 1}. ${row.name}`, colX, y, 18, row.name === race.player.name ? PALETTE.orange : PALETTE.cream);
-    text(ctx, `${row.points} PTS`, colX + 330, y, 18, PALETTE.cream, FONT, 'right');
-    if (i === 0) text(ctx, 'LEADER', colX + 190, y, 13, PALETTE.gold, FONT_BODY);
+    const colX = 68 + Math.floor(i / 6) * 396;
+    const y = 638 + (i % 6) * 16;
+    text(ctx, `${i + 1}. ${row.name}`, colX, y, 14, row.name === race.player.name ? PALETTE.orange : PALETTE.cream);
+    text(ctx, `${row.points} PTS`, colX + 330, y, 14, PALETTE.cream, FONT, 'right');
+    if (i === 0) text(ctx, 'LEADER', colX + 200, y, 11, PALETTE.gold, FONT_BODY);
   });
   // Feats: what this drive earned, named like a fighting game's bonuses.
   const feats = [];
   if (playerPlace === 1) feats.push('RACE WINNER');
-  if (s.hornClears >= 25) feats.push('SIREN MASTER');
+  if (s.hornClears >= 25) feats.push('HORN MASTER');
   if (s.overtakes >= 5) feats.push('CHARGER');
   if (s.driftBoosts >= 3) feats.push('LEAN MACHINE');
   if (s.smoothBumps >= 3) feats.push('SMOOTH OPERATOR');
@@ -472,7 +485,7 @@ export function drawResults(ctx, sprites, race) {
   if (feats.length > 0) {
     text(ctx, `FEATS: ${feats.slice(0, 4).join('  •  ')}`, 68, 736, 14, PALETTE.gold, FONT_BODY);
   }
-  const lastRace = race.raceIndex >= 11;
+  const lastRace = race.raceIndex >= 17;
   text(
     ctx,
     lastRace ? 'CHAMPIONSHIP COMPLETE — PRESS ENTER FOR THE MENU' : 'PRESS ENTER FOR THE NEXT RACE',

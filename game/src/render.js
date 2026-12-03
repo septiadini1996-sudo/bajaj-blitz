@@ -270,124 +270,116 @@ function drawGerobak(ctx, proj, w) {
 }
 
 /**
- * A fire engine from behind, drawn in code: the livery colour, a roof
- * ladder, a light bar, a roller-shutter door, hose reels, and the yellow
- * chevron panel every real engine wears on its rear. Bold flat shapes that
- * stay an engine at any distance — hero, rivals and roster alike.
+ * A sports car from behind, drawn in code: the livery colour, a glass
+ * canopy, a rear wing on pylons, a full-width taillight bar, a diffuser
+ * with twin exhausts. Low and wide — the opposite of a truck. Bold flat
+ * shapes that stay a sports car at any distance — hero, rivals and roster
+ * alike. `flash` is a phase used to breathe the taillight bar.
  */
-export function drawTruckRear(ctx, cx, baseY, w, color, flash = -1) {
-  const h = w * 0.8;
+export function drawCarRear(ctx, cx, baseY, w, color, flash = -1) {
+  const h = w * 0.56;
   const x = cx - w / 2;
   const y = baseY - h;
-  // Light bar on the roof: red and blue halves on a dark bar. When a flash
-  // phase is passed, the halves strobe in turn with a halo — a working
-  // emergency light, not a painted stripe.
+  // Rear wing: a dark blade on two pylons, with clear air beneath it.
   ctx.fillStyle = '#22242A';
-  ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.52, h * 0.06);
-  if (flash >= 0) {
-    const redOn = flash % 1 < 0.5;
-    ctx.fillStyle = redOn ? 'rgba(255,59,48,0.35)' : 'rgba(46,134,255,0.35)';
-    ctx.fillRect((redOn ? cx - w * 0.3 : cx) - w * 0.02, y - h * 0.1, w * 0.34, h * 0.14);
-    ctx.fillStyle = redOn ? '#FF6B61' : '#FF3B30';
-    ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.24, h * 0.06);
-    ctx.fillStyle = redOn ? '#2E86FF' : '#7DB4FF';
-    ctx.fillRect(cx + w * 0.02, y - h * 0.06, w * 0.24, h * 0.06);
-  } else {
-    ctx.fillStyle = '#FF3B30';
-    ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.24, h * 0.06);
-    ctx.fillStyle = '#2E86FF';
-    ctx.fillRect(cx + w * 0.02, y - h * 0.06, w * 0.24, h * 0.06);
-  }
-  // Roof ladder: two silver rails with rungs, lying flat across the top.
-  ctx.fillStyle = '#C9CDD4';
-  ctx.fillRect(x + w * 0.1, y - h * 0.015, w * 0.8, h * 0.03);
-  ctx.fillRect(x + w * 0.1, y + h * 0.05, w * 0.8, h * 0.03);
-  for (let i = 0; i < 5; i += 1) ctx.fillRect(x + w * (0.16 + i * 0.15), y - h * 0.015, w * 0.035, h * 0.095);
-  // Body in the livery colour.
+  ctx.fillRect(cx - w * 0.11, y + h * 0.09, w * 0.035, h * 0.14);
+  ctx.fillRect(cx + w * 0.075, y + h * 0.09, w * 0.035, h * 0.14);
+  ctx.beginPath();
+  ctx.roundRect(cx - w * 0.47, y, w * 0.94, h * 0.1, w * 0.02);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.22)';
+  ctx.fillRect(cx - w * 0.47, y, w * 0.94, h * 0.026);
+  // Glass canopy: a wide trapezoid greenhouse — the shape that says sports
+  // car from any distance.
+  const glassGrad = ctx.createLinearGradient(0, y + h * 0.15, 0, y + h * 0.52);
+  glassGrad.addColorStop(0, '#46586A');
+  glassGrad.addColorStop(1, '#10161C');
+  ctx.fillStyle = glassGrad;
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.33, y + h * 0.52);
+  ctx.lineTo(cx - w * 0.24, y + h * 0.16);
+  ctx.lineTo(cx + w * 0.24, y + h * 0.16);
+  ctx.lineTo(cx + w * 0.33, y + h * 0.52);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.30)';
+  ctx.beginPath();
+  ctx.moveTo(cx - w * 0.19, y + h * 0.5);
+  ctx.lineTo(cx - w * 0.13, y + h * 0.19);
+  ctx.lineTo(cx - w * 0.03, y + h * 0.19);
+  ctx.lineTo(cx - w * 0.06, y + h * 0.5);
+  ctx.closePath();
+  ctx.fill();
+  // Body: low and wide, haunches over the wheels, a darker valance below.
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.roundRect(x, y + h * 0.08, w, h * 0.85, w * 0.05);
+  ctx.roundRect(x, y + h * 0.46, w, h * 0.54, w * 0.06);
   ctx.fill();
-  // Shading: lit from above, dark at the sills, with a bright crown line —
-  // the flat colour becomes a shaped body.
-  const shade = ctx.createLinearGradient(0, y + h * 0.08, 0, y + h * 0.93);
-  shade.addColorStop(0, 'rgba(255,255,255,0.20)');
-  shade.addColorStop(0.35, 'rgba(255,255,255,0.02)');
-  shade.addColorStop(1, 'rgba(0,0,0,0.22)');
+  const shade = ctx.createLinearGradient(0, y + h * 0.46, 0, baseY);
+  shade.addColorStop(0, 'rgba(255,255,255,0.22)');
+  shade.addColorStop(0.4, 'rgba(255,255,255,0.02)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.25)');
   ctx.fillStyle = shade;
   ctx.beginPath();
-  ctx.roundRect(x, y + h * 0.08, w, h * 0.85, w * 0.05);
+  ctx.roundRect(x, y + h * 0.46, w, h * 0.54, w * 0.06);
   ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,0.13)';
-  ctx.fillRect(x + w * 0.015, y + h * 0.1, w * 0.045, h * 0.8);
-  ctx.fillRect(x + w * 0.94, y + h * 0.1, w * 0.045, h * 0.8);
-  // Roller-shutter door in the middle, with its slats.
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.fillRect(cx - w * 0.21, y + h * 0.2, w * 0.42, h * 0.4);
-  ctx.fillStyle = 'rgba(255,255,255,0.25)';
-  for (let i = 0; i < 4; i += 1) ctx.fillRect(cx - w * 0.21, y + h * (0.26 + i * 0.09), w * 0.42, h * 0.02);
-  // Hose reels: two dark drums either side of the shutter.
+  ctx.fillRect(x + w * 0.02, baseY - h * 0.19, w * 0.96, h * 0.19);
+  // Shoulder crease and haunch shadows.
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.fillRect(x + w * 0.02, y + h * 0.48, w * 0.96, h * 0.03);
+  ctx.fillRect(x + w * 0.015, y + h * 0.52, w * 0.05, h * 0.4);
+  ctx.fillRect(x + w * 0.935, y + h * 0.52, w * 0.05, h * 0.4);
+  // Taillight bar: full width, breathing with the flash phase.
+  const glow = flash >= 0 ? 0.75 + 0.25 * Math.sin(flash * Math.PI * 2) : 1;
+  ctx.fillStyle = 'rgba(12,4,4,0.6)';
+  ctx.fillRect(x + w * 0.05, y + h * 0.58, w * 0.9, h * 0.11);
+  ctx.fillStyle = `rgba(255,43,32,${(0.35 * glow).toFixed(2)})`;
+  ctx.fillRect(x + w * 0.05, y + h * 0.58, w * 0.9, h * 0.11);
+  ctx.fillStyle = '#FF5040';
+  ctx.fillRect(x + w * 0.07, y + h * 0.615, w * 0.86, h * 0.045);
+  // Plate.
+  ctx.fillStyle = '#EDEAE0';
+  ctx.fillRect(cx - w * 0.07, y + h * 0.74, w * 0.14, h * 0.1);
+  // Diffuser with fins, and twin exhausts either side.
+  ctx.fillStyle = '#1B1B1F';
+  ctx.fillRect(cx - w * 0.3, baseY - h * 0.14, w * 0.6, h * 0.14);
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  for (let i = 0; i < 5; i += 1) ctx.fillRect(cx - w * 0.26 + i * w * 0.12, baseY - h * 0.13, w * 0.018, h * 0.12);
   for (const s of [-1, 1]) {
-    ctx.fillStyle = '#26221E';
+    ctx.fillStyle = '#3A3D42';
     ctx.beginPath();
-    ctx.arc(cx + s * w * 0.33, y + h * 0.4, w * 0.085, 0, Math.PI * 2);
+    ctx.arc(cx + s * w * 0.38, baseY - h * 0.07, w * 0.032, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#C9CDD4';
+    ctx.fillStyle = '#0C0C0E';
     ctx.beginPath();
-    ctx.arc(cx + s * w * 0.33, y + h * 0.4, w * 0.03, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Chevron panel across the lower rear: yellow with livery teeth.
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, y + h * 0.66, w, h * 0.27);
-  ctx.clip();
-  ctx.fillStyle = '#F7D038';
-  ctx.fillRect(x, y + h * 0.66, w, h * 0.27);
-  ctx.fillStyle = color;
-  const step = w * 0.16;
-  for (let i = -1; i < 8; i += 1) {
-    ctx.beginPath();
-    const bx = x + i * step;
-    ctx.moveTo(bx, y + h * 0.93);
-    ctx.lineTo(bx + step * 0.5, y + h * 0.66);
-    ctx.lineTo(bx + step, y + h * 0.93);
-    ctx.closePath();
+    ctx.arc(cx + s * w * 0.38, baseY - h * 0.07, w * 0.02, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.restore();
-  // Rear step bumper and corner marker lights.
-  ctx.fillStyle = '#26221E';
-  ctx.fillRect(x + w * 0.04, baseY - h * 0.045, w * 0.92, h * 0.045);
-  ctx.fillStyle = 'rgba(255,255,255,0.18)';
-  ctx.fillRect(x + w * 0.04, baseY - h * 0.045, w * 0.92, h * 0.012);
-  ctx.fillStyle = '#FF9F1A';
-  ctx.fillRect(x + w * 0.03, y + h * 0.6, w * 0.035, h * 0.05);
-  ctx.fillRect(x + w * 0.935, y + h * 0.6, w * 0.035, h * 0.05);
-  // Wheels.
+  // Wheels: wide, tucked at the corners.
   ctx.fillStyle = '#14100C';
   ctx.beginPath();
-  ctx.arc(x + w * 0.18, baseY - h * 0.03, h * 0.075, 0, Math.PI * 2);
-  ctx.arc(x + w * 0.82, baseY - h * 0.03, h * 0.075, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.13, baseY - h * 0.02, h * 0.085, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.87, baseY - h * 0.02, h * 0.085, 0, Math.PI * 2);
   ctx.fill();
 }
 
-/** A rival engine: the shared truck drawing in the racer's livery. */
+/** A rival car: the shared sports-car drawing in the racer's livery. */
 function drawRival(ctx, sprites, tintedCache, proj, racer) {
   if (proj.behind || proj.scale <= 0) return;
   const w = Math.min(proj.scale * 7000 * (VIEW.width / 2) * 0.02, 430);
   if (w < 6) return;
   groundShadow(ctx, proj.x, proj.y + 6, w, 0.9);
-  drawTruckRear(ctx, proj.x, proj.y + 4, w, racer.color, (performance.now() / 280 + racer.name.length) % 1);
+  drawCarRear(ctx, proj.x, proj.y + 4, w, racer.color, (performance.now() / 280 + racer.name.length) % 1);
   // Distance haze: far engines fade toward the sky's warmth, which is what
   // puts air between the player and the pack.
   if (w < 130) {
     ctx.fillStyle = `rgba(219,198,168,${((1 - w / 130) * 0.38).toFixed(2)})`;
-    ctx.fillRect(proj.x - w / 2, proj.y + 4 - w * 0.86, w, w * 0.88);
+    ctx.fillRect(proj.x - w / 2, proj.y + 4 - w * 0.68, w, w * 0.7);
   }
   // Name tag above the rival.
   if (w > 34) {
-    const topY = proj.y + 4 - w * 0.86;
+    const topY = proj.y + 4 - w * 0.68;
     ctx.font = `bold ${Math.max(11, Math.round(w * 0.11))}px ${'system-ui, sans-serif'}`;
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(20,12,6,0.8)';
@@ -403,7 +395,7 @@ function drawPlayer(ctx, race, sprites, braking = false) {
   const player = race.player;
   const baseW = 350;
   const w = baseW * (1 + kmh(player.speed) / 900);
-  const h = w * 0.86;
+  const h = w * 0.68;
   const cx = VIEW.width / 2 + player.x * 130;
   const airLift = race.airborne > 0 ? Math.sin((1 - race.airborne / race.airborneTime) * Math.PI) * 90 : 0;
   const bob = Math.sin(race.time * 7) * (kmh(player.speed) > 60 ? 2.5 : 0.8);
@@ -418,11 +410,11 @@ function drawPlayer(ctx, race, sprites, braking = false) {
   // The shadow stays on the road: as the engine lifts, it shrinks and fades,
   // which is what sells the height.
   groundShadow(ctx, cx + shakeX, VIEW.height - 24, w * (1 - airLift / 320), Math.max(0.25, 1 - airLift / 110));
-  // Siren spill: while the siren sounds, red and blue light wash the road
-  // around the engine, alternating with the light bar.
+  // Horn spill: while the horn sounds, warm amber pulses wash the road
+  // around the car — traffic hears it before it sees it.
   if (race.horn > 0) {
     const phase = (race.time * 6) % 1 < 0.5;
-    for (const [dx, col] of [[-w * 0.34, phase ? '255,59,48' : '46,134,255'], [w * 0.34, phase ? '46,134,255' : '255,59,48']]) {
+    for (const [dx, col] of [[-w * 0.34, phase ? '255,170,40' : '255,210,90'], [w * 0.34, phase ? '255,210,90' : '255,170,40']]) {
       const glow = ctx.createRadialGradient(cx + dx, cy - h * 0.2, 6, cx + dx, cy - h * 0.2, w * 0.52);
       glow.addColorStop(0, `rgba(${col},0.30)`);
       glow.addColorStop(1, `rgba(${col},0)`);
@@ -443,7 +435,7 @@ function drawPlayer(ctx, race, sprites, braking = false) {
   ctx.rotate(tilt);
   ctx.translate(wheelLift * 0.4, -Math.abs(wheelLift) * 0.35);
   if (squash > 0) ctx.scale(1 + squash * 0.05, 1 - squash * 0.07);
-  drawTruckRear(ctx, 0, 0, w, player.color, (race.time * 3.4) % 1);
+  drawCarRear(ctx, 0, 0, w, player.color, (race.time * 3.4) % 1);
   ctx.restore();
   // Brake lights: two red pools low on the rear while the engine slows.
   if (braking) {

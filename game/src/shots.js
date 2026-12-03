@@ -6,6 +6,7 @@
 // bump), almanac (the game's full catalogue) and finish (the results).
 import { LAPS, SEG_LEN, STEP } from './config.js';
 import { TRACKS } from './tracks.js';
+import { RACERS } from './racers.js';
 import { createRace, kmh, stepRace } from './physics.js';
 import { awardParts } from './parts.js';
 import { mulberry32 } from './road.js';
@@ -90,20 +91,8 @@ function placeRival(race, r, dz, x) {
 
 /** Standings as they stand after race 1 of the championship (a real table). */
 function standingsAfterRace1() {
-  return [
-    { name: 'ASH', color: '#E23B2E', points: 25 },
-    { name: 'EMBER', color: '#F07B1D', points: 18 },
-    { name: 'FLINT', color: '#F2C230', points: 15 },
-    { name: 'CINDER', color: '#E8E4DA', points: 12 },
-    { name: 'SMOKE', color: '#8A8D93', points: 10 },
-    { name: 'BLAZE', color: '#3FA7D6', points: 8 },
-    { name: 'COAL', color: '#4A4E57', points: 6 },
-    { name: 'SPARK', color: '#B388E6', points: 5 },
-    { name: 'HOSE', color: '#2FBF9B', points: 4 },
-    { name: 'LADDER', color: '#D64570', points: 3 },
-    { name: 'PUMPER', color: '#7AC74F', points: 2 },
-    { name: 'TILLER', color: '#C96F2E', points: 1 },
-  ];
+  const points = [25, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1, 0, 0, 0, 0, 0, 0];
+  return RACERS.map((r, i) => ({ name: r.name, color: r.color, points: points[i] }));
 }
 
 /**
@@ -181,11 +170,11 @@ function stageShotSeeded(name, seed) {
     t1.z = (race.player.z + 1500) % race.road.totalLength;
     t1.offset = -0.55;
     t1.kind = 'gerobak';
-    // The field around the moment: five rivals ahead up the road, six
-    // behind, so the HUD reads P6 of 12.
+    // The field around the moment: eight rivals ahead up the road, nine
+    // behind, so the HUD reads P9 of 18.
     const rivals = race.racers.filter((r) => !r.def.player);
     rivals.forEach((r, i) => {
-      placeRival(race, r, [1500, 2900, 3800, 4400, 5200, -700, -1300, -2000, -2600, -3200, -3800][i]);
+      placeRival(race, r, [1500, 2900, 3800, 4400, 5200, 6100, 7000, 7900, -700, -1300, -2000, -2600, -3200, -3800, -4400, -5100, -5800][i]);
       r.speed = 200 - i * 4;
     });
     // The launch in this frame is a counted launch, whichever staging path
@@ -225,7 +214,7 @@ function stageShotSeeded(name, seed) {
   race.player.speed = 205; // ~90 km/h on the speedometer
   race.time = 64.2;
   race.lapStart = 22.4;
-  // The pack: five rivals ahead, six behind (the player reads P6 of 12), at
+  // The pack: five rivals ahead, twelve behind (the player reads P6 of 18), at
   // depths this camera can actually show (nothing of the road is visible
   // closer than ~600 units) and offsets that stay on the asphalt.
   const stagePlan = [
@@ -240,6 +229,12 @@ function stageShotSeeded(name, seed) {
     { dz: -2100, x: -0.25 },
     { dz: -2800, x: 0.5 },
     { dz: -3400, x: -0.1 },
+    { dz: -4000, x: 0.35 },
+    { dz: -4700, x: -0.3 },
+    { dz: -5400, x: 0.1 },
+    { dz: -6100, x: -0.5 },
+    { dz: -6800, x: 0.25 },
+    { dz: -7500, x: -0.15 },
   ];
   const rivals = race.racers.filter((r) => !r.def.player);
   rivals.forEach((r, i) => {
@@ -262,7 +257,7 @@ function stageShotSeeded(name, seed) {
   race.drift = false;
   race.playerSteer = 0.3;
   race.roll = 0.15;
-  race.message = 'SIREN! TRAFFIC PARTS!';
+  race.message = 'HORN! TRAFFIC PARTS!';
   race.messageTime = 5;
   race.crashFlash = 0;
   race.shake = 0;

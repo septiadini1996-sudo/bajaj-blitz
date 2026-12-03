@@ -96,7 +96,7 @@ export function createRace(track, seed, options = {}) {
     },
     lapStart: 0,
     lapTimesLog: [],
-    lastPos: 12,
+    lastPos: 18,
     weatherGrip,
     bumpWarn: false,
     crashFlash: 0,
@@ -249,7 +249,7 @@ export function stepRace(race, input, dt = STEP) {
     }
     if (cleared > 0) {
       race.stats.hornClears += cleared;
-      showMessage(race, 'SIREN! TRAFFIC PARTS!', 1.1);
+      showMessage(race, 'HORN! TRAFFIC PARTS!', 1.1);
     }
   }
 
