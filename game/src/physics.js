@@ -19,30 +19,49 @@ export function kmh(speed) {
   return Math.round((speed / TOP_SPEED) * KMH_AT_TOP);
 }
 
+/** Weather is a grip multiplier: rain is the great leveller. */
+const WEATHER_GRIP = { CLEAR: 1, RAIN: 0.92, FOG: 0.97, DUST: 0.96 };
+
 export function createRace(track, seed, options = {}) {
   const road = buildRoad(track, seed);
   const rng = mulberry32(seed + 77);
   const aiHandicap = options.aiHandicap ?? 1;
-  const racers = RACERS.map((def, i) => ({
-    def,
-    name: def.name,
-    color: def.color,
-    hue: def.hue,
-    topKmh: def.topKmh * (def.player ? 1 : aiHandicap),
-    topSpeed: (def.topKmh * (def.player ? 1 : aiHandicap) / KMH_AT_TOP) * TOP_SPEED,
-    accel: ACCEL * def.accel,
-    // Grid: the player starts last (6th), rivals ahead, staggered by 400 units.
-    x: i === 0 ? 0 : -0.55 + i * 0.22,
-    z: def.player ? 0 : (5 - i) * 400,
-    speed: 0,
-    lap: 1,
-    finished: false,
-    finishTime: null,
-    bumped: false,
-    bumpCooldown: 0,
-    wanderPhase: rng() * Math.PI * 2,
-    wanderRate: 0.25 + rng() * 0.35,
-  }));
+  // The player's bolted-on parts (options.mods) and the weather both reach
+  // the physics through the player's own numbers — nothing cosmetic.
+  const mods = options.mods ?? { topKmh: 0, accel: 0, grip: 0 };
+  const weatherGrip = WEATHER_GRIP[track.weather] ?? 1;
+  const racers = RACERS.map((baseDef, i) => {
+    const def = { ...baseDef };
+    const isChief = !!options.chiefName && def.name === options.chiefName;
+    if (isChief) def.topKmh += 4;
+    if (def.player) {
+      def.topKmh += mods.topKmh;
+      def.accel *= 1 + mods.accel;
+      def.handling *= (1 + mods.grip) * weatherGrip;
+    }
+    return {
+      def,
+      name: def.name,
+      color: def.color,
+      hue: def.hue,
+      isChief,
+      topKmh: def.topKmh * (def.player ? 1 : aiHandicap),
+      topSpeed: (def.topKmh * (def.player ? 1 : aiHandicap) / KMH_AT_TOP) * TOP_SPEED,
+      accel: ACCEL * def.accel,
+      // Grid: the player starts last (12th), rivals ahead in two rows,
+      // staggered over the first 1,600 units.
+      x: i === 0 ? 0 : -0.6 + (i % 6) * 0.24,
+      z: def.player ? 0 : (RACERS.length - i) * 145,
+      speed: 0,
+      lap: 1,
+      finished: false,
+      finishTime: null,
+      bumped: false,
+      bumpCooldown: 0,
+      wanderPhase: rng() * Math.PI * 2,
+      wanderRate: 0.25 + rng() * 0.35,
+    };
+  });
   const race = {
     track,
     road,
@@ -77,7 +96,8 @@ export function createRace(track, seed, options = {}) {
     },
     lapStart: 0,
     lapTimesLog: [],
-    lastPos: 6,
+    lastPos: 12,
+    weatherGrip,
     bumpWarn: false,
     crashFlash: 0,
     message: '',
@@ -100,6 +120,9 @@ function spawnTraffic(race, rng) {
     const kind = kinds[Math.floor(rng() * kinds.length)];
     race.traffic.push({
       kind,
+      // Rush hour: only part of the field is on the road on lap 1; the rest
+      // joins as the laps pass, so the circuit gets busier as it goes.
+      activeLap: i < count * 0.55 ? 1 : i < count * 0.8 ? 2 : 3,
       z: 3000 + rng() * (race.road.totalLength - 6000),
       offset: (rng() < 0.5 ? -1 : 1) * (0.15 + rng() * 0.55),
       speed: (kind === 'gerobak' ? 0.1 : kind === 'bus' ? 0.22 : 0.3) * TOP_SPEED,
@@ -216,6 +239,7 @@ export function stepRace(race, input, dt = STEP) {
     race.horn = 0.5;
     let cleared = 0;
     for (const t of race.traffic) {
+      if (t.activeLap > player.lap) continue;
       const ahead = (t.z - player.z + road.totalLength) % road.totalLength;
       if (ahead > 0 && ahead < 1800 && t.yieldTime <= 0) {
         t.yieldTime = 0.9;
@@ -273,6 +297,11 @@ export function stepRace(race, input, dt = STEP) {
     if (race.stats.bestLapMs === null || lapMs < race.stats.bestLapMs) {
       race.stats.bestLapMs = lapMs;
     }
+    // Rush hour: each new lap releases more of the circuit's traffic.
+    if (player.lap >= 2 && player.lap <= LAPS) {
+      const joined = race.traffic.filter((t) => t.activeLap === player.lap).length;
+      if (joined > 0) showMessage(race, `RUSH HOUR BUILDS — ${joined} MORE VEHICLES ON THE ROAD`, 2.2);
+    }
     if (player.lap > LAPS) {
       player.finished = true;
       player.finishTime = race.time;
@@ -295,6 +324,7 @@ export function stepRace(race, input, dt = STEP) {
   // sway as they are pedalled, and a vehicle the horn has parted holds the
   // shoulder until its yield timer runs out. ---
   for (const t of race.traffic) {
+    if (t.activeLap > player.lap) continue; // rush hour has not released it yet
     if (t.kind === 'angkot') {
       t.modeTime -= dt;
       if (t.modeTime <= 0) {
@@ -343,6 +373,7 @@ export function stepRace(race, input, dt = STEP) {
     // Wander across the road, and dodge traffic ahead.
     let want = Math.sin(race.time * r.wanderRate + r.wanderPhase) * 0.55 - seg.curve * 0.06;
     for (const t of race.traffic) {
+      if (t.activeLap > player.lap) continue;
       const ahead = (t.z - r.z + road.totalLength) % road.totalLength;
       if (ahead > 0 && ahead < 900 && Math.abs(t.offset - r.x) < 0.6) {
         want = t.offset >= 0 ? t.offset - 0.85 : t.offset + 0.85;

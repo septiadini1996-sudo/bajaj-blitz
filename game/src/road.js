@@ -64,7 +64,7 @@ export function buildRoad(track, seed) {
   // Puddles: rain water pooled on the asphalt, reflecting the sky. Spread
   // deterministically, never on a bump or the start straight.
   segments.forEach((seg, i) => {
-    seg.puddle = i > 10 && i % 13 === 7 && !seg.bump;
+    seg.puddle = i > 10 && i % (track.weather === 'RAIN' ? 7 : 13) === (track.weather === 'RAIN' ? 3 : 7) && !seg.bump;
   });
 
   // Street banners strung over the road: warung and workshop signs, drawn in

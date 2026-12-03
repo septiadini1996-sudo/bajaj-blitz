@@ -376,6 +376,7 @@ export function createRenderer(canvas, sprites) {
     // never drawn, so a rival can never fill the whole frame.
     const ahead = [];
     for (const t of race.traffic) {
+      if (t.activeLap > player.lap) continue;
       const dz = (t.z - player.z + road.totalLength) % road.totalLength;
       if (dz > 250 && dz < SEG_LEN * 150) ahead.push({ dz, kind: 'traffic', obj: t });
     }
@@ -396,7 +397,36 @@ export function createRenderer(canvas, sprites) {
     }
     drawPlayer(ctx, race, sprites);
     drawSpeedLines(ctx, race);
+    drawWeather(ctx, race);
   }
 
   return { drawRace, ctx };
+}
+
+/** Weather, drawn over the world: rain streaks, fog at the horizon, dust haze. */
+function drawWeather(ctx, race) {
+  const weather = race.track.weather;
+  if (weather === 'RAIN') {
+    ctx.strokeStyle = 'rgba(200,220,240,0.4)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < 46; i += 1) {
+      const x = ((i * 173 + race.time * 620) % (VIEW.width + 80)) - 40;
+      const y = (i * 97 + race.time * 880) % VIEW.height;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 7, y + 26);
+    }
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(90,110,140,0.10)';
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  } else if (weather === 'FOG') {
+    const grad = ctx.createLinearGradient(0, VIEW.height * 0.18, 0, VIEW.height * 0.62);
+    grad.addColorStop(0, 'rgba(225,232,238,0.55)');
+    grad.addColorStop(1, 'rgba(225,232,238,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, VIEW.height * 0.18, VIEW.width, VIEW.height * 0.44);
+  } else if (weather === 'DUST') {
+    ctx.fillStyle = 'rgba(216,150,60,0.10)';
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
+  }
 }

@@ -8,6 +8,8 @@
 // lap and the finish to the console and window.__demoLog.
 import { BEST_KEY, CHAMP_KEY, STEP, VIEW } from './config.js';
 import { TRACKS } from './tracks.js';
+import { RACERS } from './racers.js';
+import { PARTS, PART_SLOTS, awardParts, partsBonus } from './parts.js';
 import { createAudio } from './audio.js';
 import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
 import { createRace, playerPosition, stepRace, TOP_SPEED } from './physics.js';
@@ -91,9 +93,12 @@ function runGame(sprites, renderer, ctx) {
   let screen = 'menu';
   let standings = readJson(CHAMP_KEY, null);
   let champStarted = standings !== null;
-  if (!standings) {
-    standings = ['ASH', 'EMBER', 'FLINT', 'CINDER', 'SMOKE', 'BLAZE'].map((name) => ({ name, points: 0 }));
+  if (!standings || standings.length !== RACERS.length) {
+    standings = RACERS.map((d) => ({ name: d.name, color: d.color, points: 0 }));
+    champStarted = false;
   }
+  // The workshop: parts owned and equipped, kept between sessions.
+  let garage = readJson('engine-no9.garage', null) ?? { owned: [], equipped: [], chiefsBeaten: 0 };
   let raceIndex = champStarted ? readJson('engine-no9.raceIndex', 0) : 0;
   let selectedTrack = 0;
   let race = null;
@@ -111,19 +116,24 @@ function runGame(sprites, renderer, ctx) {
     console.log(`DEMO ${text}`);
   }
 
+  // Cup finals (races 4, 8, 12) run a Chief: a faster marked rival.
+  const CHIEFS = { 3: 'EMBER', 7: 'FLINT', 11: 'CINDER' };
+
   function startRace(index, singleTrack) {
     const track = singleTrack ?? TRACKS[index];
     race = createRace(track, seed + index * 13 + Math.floor(Math.random() * 1000), {
       standings,
       raceIndex: index,
       demo,
+      chiefName: singleTrack ? null : (CHIEFS[index] ?? null),
+      mods: partsBonus(garage.equipped),
     });
     raceIndex = index;
     saveJson('engine-no9.raceIndex', index);
     screen = 'race';
     lastLap = 1;
     audio.unlock();
-    announce(`Race ${index + 1} of 4: ${track.name}. ${TRACKS[index].metres} metres, 3 laps.`);
+    announce(`Race ${index + 1} of 12: ${track.name}. ${track.metres} metres, 3 laps${CHIEFS[index] && !singleTrack ? `. The Chief, ${CHIEFS[index]}, runs this final.` : '.'}`);
   }
 
   function endRace() {
@@ -133,7 +143,31 @@ function runGame(sprites, renderer, ctx) {
     audio.engine(0, false, false);
     audio.fanfare();
     const pos = race.results.playerPlace;
-    announce(`Finished ${pos} of 6. ${race.results.playerPlace <= 3 ? 'Medal!' : ''} ASH championship points: ${standings.find((s) => s.name === 'ASH').points}.`);
+    // The workshop judges this race and hands over any parts it earned.
+    const chief = race.racers.find((r) => r.isChief);
+    if (chief && pos < race.results.order.indexOf(chief) + 1) {
+      garage.chiefsBeaten = Math.max(garage.chiefsBeaten, Math.floor(race.raceIndex / 4) + 1);
+    }
+    const cupComplete = [3, 7, 11].includes(race.raceIndex)
+      ? ['BRONZE', 'SILVER', 'GOLD'][Math.floor(race.raceIndex / 4)]
+      : null;
+    const champion = race.raceIndex >= 11 && standings[0]?.name === 'ASH';
+    const earned = awardParts(race, garage.owned, {
+      cupComplete,
+      champion,
+      chiefsBeaten: garage.chiefsBeaten,
+    });
+    garage.owned = [...garage.owned, ...earned.map((p) => p.id)];
+    // Auto-equip: the strongest part per slot goes on the engine.
+    garage.equipped = PART_SLOTS.map((slot) => {
+      const candidates = PARTS.filter((p) => p.slot === slot && garage.owned.includes(p.id));
+      candidates.sort((a, b) => (b.topKmh + b.accel * 30 + b.grip * 30) - (a.topKmh + a.accel * 30 + a.grip * 30));
+      return candidates[0]?.id;
+    }).filter(Boolean);
+    race.partsEarned = earned;
+    race.partsOwned = garage.owned.length;
+    saveJson('engine-no9.garage', garage);
+    announce(`Finished ${pos} of 12. ${pos <= 3 ? 'Medal!' : ''} ASH championship points: ${standings.find((s) => s.name === 'ASH').points}.${earned.length ? ` New parts: ${earned.map((p) => p.name).join(', ')}.` : ''}`);
     if (demo) {
       demoSay(`finish pos=${pos} time=${race.results.playerTime.toFixed(2)} points=${standings.find((s) => s.name === 'ASH').points}`);
       demoDone = true;
@@ -199,9 +233,9 @@ function runGame(sprites, renderer, ctx) {
     const actions = input.takeActions();
     const click = input.takeClick();
     if ((actions & ACTION_CONFIRM) || click) {
-      if (race.raceIndex >= 3) {
+      if (race.raceIndex >= 11) {
         try { window.localStorage.removeItem(CHAMP_KEY); } catch { /* ignore */ }
-        standings = ['ASH', 'EMBER', 'FLINT', 'CINDER', 'SMOKE', 'BLAZE'].map((name) => ({ name, points: 0 }));
+        standings = RACERS.map((d) => ({ name: d.name, color: d.color, points: 0 }));
         champStarted = false;
         raceIndex = 0;
         backToMenu();

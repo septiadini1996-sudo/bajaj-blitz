@@ -4,30 +4,42 @@
 [![Rank](https://make.fun/badge/best-racing-game-20261202-2000/septiadini1996-sudo/bajaj-blitz/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Reward](https://make.fun/badge/best-racing-game-20261202-2000/septiadini1996-sudo/bajaj-blitz/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 
-**6 engines · 4 circuits · 41 corners · 18 speed bumps · 52 traffic vehicles · 6,400 metres of city road · 4 races × 3 laps · one champion.**
+**12 engines · 12 circuits · 111 corners · 58 speed bumps · 156 traffic vehicles · 19,000 metres of city road · 3 cups · 36 medals · 24 parts · 4 weathers.**
 
-Six fire engines race a four-round street championship — and the traffic is the game. Delivery vans stop without warning, market carts sway across your line, buses wall off whole lanes. Your one real weapon is the siren: hold it and the road parts, the way real traffic parts for a real engine. The second weapon is respect for the city's speed bumps: hit one at full gas and a ten-tonne engine goes airborne and lands slower. Lift off, roll over smooth, and the bump pays you a boost instead.
+Twelve fire engines race a three-cup street championship — and the traffic is the game. Delivery vans stop without warning, market carts sway across your line, buses wall off whole lanes. Your one real weapon is the siren: hold it and the road parts, the way real traffic parts for a real engine. The second weapon is respect for the city's speed bumps: hit one at full gas and a ten-tonne engine goes airborne and lands slower. Lift off, roll over smooth, and the bump pays you a boost instead. And every lap, **rush hour builds**: more of the circuit's traffic takes to the road, so lap 3 is never the road lap 1 was.
 
-## The mechanics (all live, all counted)
+## The systems (all live, all counted)
 
 - **Lean-to-drift boost** — hold a direction through a corner and the engine leans hard; hold the lean and the boost meter fills.
 - **The siren parts traffic** — traffic inside your siren's reach pulls to the shoulder for just under a second. Every parting is counted.
 - **Speed bumps: lift or fly** — lift off (or brake) over a bump and it is *smooth*: no penalty, a small boost. Hit it at full gas and you are airborne, slower on landing, with a squash, a dust cloud and a shake.
-- **A real championship** — points 25-18-15-12-10-8 across four races; gold, silver and bronze medals per race; a champion after race four.
+- **Rush hour** — only part of each circuit's traffic is on the road on lap 1; the rest joins on laps 2 and 3. The HUD counts them live.
+- **Weather** — rain (grip down, puddles everywhere), fog, dust and clear skies, one per circuit, all in the physics.
+- **The Chiefs** — every cup final runs a Chief: a faster engine, marked on the road and on your rival card, with the cup on the line.
+- **The Workshop** — 24 parts in four slots (engine, siren, tyres, ladder), earned by driving: wins, clearances, feats, cups, Chiefs. One per slot bolts onto your engine with a real bonus the physics applies.
+- **A real championship** — points 25-18-15-12-10-8-6-5-4-3-2-1 across twelve races in three cups; gold, silver and bronze at every race — 36 medals in all.
 - **Every race graded** — S/A/B/C/D from your finishing place and how you drove, with the race in numbers: drift boosts, overtakes, siren clearances, smooth bumps, airborne launches, peak speed, and every lap time.
 
-## The four circuits
+## The twelve circuits
 
-| Circuit | Length | Corners | Traffic | Speed bumps |
-|---|---|---|---|---|
-| Old Town | 1,400 m | 9 | 14 | 4 |
-| Market Mile | 1,700 m | 12 | 18 | 6 |
-| Summit Pass | 2,100 m | 14 | 8 | 3 |
-| Harbourfront | 1,200 m | 6 | 12 | 5 |
+| Circuit | Cup | Length | Corners | Traffic | Bumps | Weather |
+|---|---|---|---|---|---|---|
+| Old Town | Bronze | 1,400 m | 9 | 14 | 4 | Clear |
+| Market Mile | Bronze | 1,700 m | 12 | 18 | 6 | Clear |
+| Summit Pass | Bronze | 2,100 m | 14 | 8 | 3 | Fog |
+| Harbourfront | Bronze | 1,200 m | 6 | 12 | 5 | Rain |
+| Airport Road | Silver | 1,500 m | 10 | 16 | 5 | Clear |
+| University Row | Silver | 1,300 m | 8 | 12 | 4 | Dust |
+| Riverside | Silver | 1,800 m | 11 | 15 | 6 | Rain |
+| Chinatown | Silver | 1,100 m | 7 | 10 | 3 | Clear |
+| Stadium Loop | Gold | 1,600 m | 9 | 14 | 5 | Clear |
+| Depot Yards | Gold | 1,400 m | 8 | 11 | 4 | Dust |
+| Cliff Road | Gold | 2,000 m | 12 | 9 | 7 | Fog |
+| Downtown | Gold | 1,900 m | 5 | 17 | 6 | Rain |
 
-## The six engines
+## The twelve engines
 
-ASH (you, red) tops out at 132 km/h; EMBER 130, FLINT 128, CINDER 126, SMOKE 124, BLAZE 122 — each with their own acceleration and grip, each wearing their own livery over the same chevron panel every real engine carries.
+ASH (you, red) tops out at 132 km/h; EMBER 131, FLINT 130, CINDER 129, SMOKE 128, BLAZE 127, COAL 126, SPARK 125, HOSE 124, LADDER 123, PUMPER 122, TILLER 121 — each with their own acceleration and grip, each wearing their own livery over the chevron panel every real engine carries.
 
 ## Controls
 
@@ -38,10 +50,10 @@ ASH (you, red) tops out at 132 km/h; EMBER 130, FLINT 128, CINDER 126, SMOKE 124
 
 ## Screenshots
 
-1. **Race 2 at Market Mile** — mid-pack on lap 2, the siren just parted the traffic; minimap, rival card and the full HUD carry the championship's scale.
+1. **Race 2 at Market Mile** — five rivals in frame on lap 2, the siren just parted the traffic; minimap, rival card and the full HUD carry the championship's scale.
 2. **Airborne** — a speed bump taken at full gas: launched, dust up, the speed-bump system card live.
 3. **The Almanac** — every engine, circuit and system in the game, with the game's real numbers.
-4. **Race results** — a win at Old Town with the grade, the medal, the race in numbers, lap times, feats, and the championship table after race 1.
+4. **Race results** — a win at Old Town with the grade, the medal, the race in numbers, lap times, feats, the workshop's new parts, and the championship table after race 1.
 
 ## Tech
 

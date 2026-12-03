@@ -3,6 +3,7 @@
 // screen and every screenshot, all in English for the judges.
 import { FONT, FONT_BODY, LAPS, PALETTE, VIEW } from './config.js';
 import { formatTime, kmh, playerPosition, positions } from './physics.js';
+import { CUPS } from './tracks.js';
 
 function panel(ctx, x, y, w, h) {
   ctx.fillStyle = PALETTE.panel;
@@ -38,7 +39,13 @@ const TACTICS = {
   CINDER: 'HOLDS THE INSIDE LINE',
   FLINT: 'BRAKES LATE, LEANS HARD',
   SMOKE: 'SMOOTH OVER EVERY BUMP',
-  BLAZE: 'WIDE IN, NARROW OUT',
+  BLAZE: 'FEARLESS IN TRAFFIC',
+  COAL: 'NEVER LIFTS, EVER',
+  SPARK: 'QUICK HANDS, LOOSE LINE',
+  HOSE: 'STEADY AT RACE PACE',
+  LADDER: 'CLIMBS ANYTHING',
+  PUMPER: 'STRONG OFF THE LINE',
+  TILLER: 'WIDE IN, NARROW OUT',
 };
 
 /** The circuit outline as points, walked from the road's real curves. */
@@ -114,17 +121,20 @@ export function drawHud(ctx, race) {
   const champRow = race.standings.find((s) => s.name === player.name);
   const champPoints = champRow ? champRow.points : 0;
 
-  // Top-left: track, race number, lap, time and the game's real scale.
-  panel(ctx, 16, 14, 356, 112);
-  text(ctx, `${race.track.name}  •  RACE ${race.raceIndex + 1}/4`, 32, 44, 17, PALETTE.teal);
+  // Top-left: track, race number, lap, time, weather and the game's scale.
+  panel(ctx, 16, 14, 356, 140);
+  const cup = CUPS[Math.min(2, Math.floor(race.raceIndex / 4))];
+  text(ctx, `${race.track.name}  •  RACE ${race.raceIndex + 1}/12`, 32, 44, 17, PALETTE.teal);
   text(ctx, `LAP ${Math.min(player.lap, LAPS)}/${LAPS}`, 32, 82, 30, PALETTE.cream);
   text(ctx, formatTime(race.time), 196, 82, 30, PALETTE.cream);
-  text(ctx, '6 ENGINES • 4 CIRCUITS • 41 CORNERS • 18 BUMPS', 32, 112, 13, PALETTE.cream, FONT_BODY);
+  text(ctx, '12 ENGINES • 12 CIRCUITS • 111 CORNERS', 32, 112, 13, PALETTE.cream, FONT_BODY);
+  const onRoad = race.traffic.filter((t) => t.activeLap <= player.lap).length;
+  text(ctx, `${cup.name} • ${race.track.weather} • TRAFFIC ${onRoad}/${race.traffic.length} ON ROAD`, 32, 140, 13, PALETTE.gold, FONT_BODY);
 
   // Top-right: live position, the gap ahead, championship points.
   panel(ctx, VIEW.width - 262, 14, 246, 112);
   text(ctx, 'POSITION', VIEW.width - 246, 44, 17, PALETTE.teal);
-  text(ctx, `${pos}/6`, VIEW.width - 246, 84, 34, pos === 1 ? PALETTE.gold : PALETTE.cream);
+  text(ctx, `${pos}/12`, VIEW.width - 246, 84, 34, pos === 1 ? PALETTE.gold : PALETTE.cream);
   const gap = gapAheadSeconds(race);
   text(ctx, gap === null ? 'CLEAR AHEAD' : `GAP +${gap.toFixed(1)}S`, VIEW.width - 150, 84, 20, PALETTE.cream);
   text(ctx, `POINTS ${champPoints}`, VIEW.width - 246, 114, 17, PALETTE.cream);
@@ -133,29 +143,35 @@ export function drawHud(ctx, race) {
   {
     const order = positions(race);
     const idx = order.indexOf(player);
-    panel(ctx, VIEW.width - 262, 134, 246, 66);
+    panel(ctx, VIEW.width - 262, 162, 246, 66);
     if (idx > 0) {
       const ahead = order[idx - 1];
-      text(ctx, 'NEAREST RIVAL', VIEW.width - 246, 156, 13, PALETTE.teal);
-      text(ctx, `${ahead.name}  +${(gapAheadSeconds(race) ?? 0).toFixed(1)}S`, VIEW.width - 246, 180, 20, ahead.color);
-      text(ctx, TACTICS[ahead.name] ?? '', VIEW.width - 246, 196, 12, PALETTE.cream, FONT_BODY);
+      if (ahead.isChief) {
+        text(ctx, 'THE CHIEF — CUP FINAL', VIEW.width - 246, 184, 13, PALETTE.gold);
+        text(ctx, `${ahead.name}  +${(gapAheadSeconds(race) ?? 0).toFixed(1)}S`, VIEW.width - 246, 208, 20, ahead.color);
+        text(ctx, `PHASE ${Math.min(player.lap, LAPS)} OF ${LAPS} — BEAT HIM FOR THE CUP`, VIEW.width - 246, 224, 12, PALETTE.cream, FONT_BODY);
+      } else {
+        text(ctx, 'NEAREST RIVAL', VIEW.width - 246, 184, 13, PALETTE.teal);
+        text(ctx, `${ahead.name}  +${(gapAheadSeconds(race) ?? 0).toFixed(1)}S`, VIEW.width - 246, 208, 20, ahead.color);
+        text(ctx, TACTICS[ahead.name] ?? '', VIEW.width - 246, 224, 12, PALETTE.cream, FONT_BODY);
+      }
     } else if (order.length > 1) {
       const behind = order[1];
       const L = race.road.totalLength;
       const dist = (r) => (r.lap - 1) * L + r.z;
       const back = (dist(player) - dist(behind)) / Math.max(player.speed, 60);
-      text(ctx, 'YOU LEAD', VIEW.width - 246, 156, 13, PALETTE.teal);
-      text(ctx, `${behind.name}  -${back.toFixed(1)}S`, VIEW.width - 246, 180, 20, behind.color);
-      text(ctx, 'DEFEND THE BUMPS', VIEW.width - 246, 196, 12, PALETTE.cream, FONT_BODY);
+      text(ctx, 'YOU LEAD', VIEW.width - 246, 184, 13, PALETTE.teal);
+      text(ctx, `${behind.name}  -${back.toFixed(1)}S`, VIEW.width - 246, 208, 20, behind.color);
+      text(ctx, 'DEFEND THE BUMPS', VIEW.width - 246, 224, 12, PALETTE.cream, FONT_BODY);
     }
   }
 
   // System card, while airborne: the speed-bump system, with live numbers.
   if (race.airborne > 0) {
-    panel(ctx, 16, 134, 356, 66);
-    text(ctx, 'SYSTEM — SPEED BUMPS', 32, 156, 13, PALETTE.teal);
-    text(ctx, `${race.track.bumps} ON THIS CIRCUIT • LAUNCHES THIS RACE ×${race.stats.launches}`, 32, 180, 15, PALETTE.cream, FONT_BODY);
-    text(ctx, 'LIFT OFF = SMOOTH + BOOST • FULL GAS = AIRBORNE', 32, 196, 12, PALETTE.cream, FONT_BODY);
+    panel(ctx, 16, 162, 356, 66);
+    text(ctx, 'SYSTEM — SPEED BUMPS', 32, 184, 13, PALETTE.teal);
+    text(ctx, `${race.track.bumps} ON THIS CIRCUIT • LAUNCHES THIS RACE ×${race.stats.launches}`, 32, 208, 15, PALETTE.cream, FONT_BODY);
+    text(ctx, 'LIFT OFF = SMOOTH + BOOST • FULL GAS = AIRBORNE', 32, 224, 12, PALETTE.cream, FONT_BODY);
   }
 
   drawMinimap(ctx, race);
