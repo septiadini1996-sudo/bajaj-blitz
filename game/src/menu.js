@@ -8,6 +8,126 @@ import { RACERS } from './racers.js';
 import { PARTS } from './parts.js';
 import { formatTime } from './physics.js';
 import { drawTruckRear } from './render.js';
+import { buildRoad } from './road.js';
+import { circuitPoints } from './hud.js';
+
+/**
+ * A fire engine in side profile, drawn in code: long body, cab at the front,
+ * a roof ladder whose length varies by engine, chevrons at the rear. Each of
+ * the twelve carries slightly different proportions, so the roster reads as
+ * twelve silhouettes, not one stamp in twelve colours.
+ */
+export function drawTruckSide(ctx, x, baseY, w, color, variant = 0) {
+  const h = w * (0.42 + (variant % 3) * 0.03);
+  const y = baseY - h;
+  const bodyTop = y + h * 0.2;
+  const bodyBot = y + h * 0.84;
+  // Ground shadow.
+  ctx.fillStyle = 'rgba(10,8,6,0.35)';
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, baseY - 1, w * 0.52, h * 0.06, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Roof ladder first, riding above the roofline: two rails and rungs, its
+  // reach varying by engine — the silhouette's signature.
+  const ladLen = w * (0.44 + (variant % 4) * 0.11);
+  ctx.fillStyle = '#C9CDD4';
+  ctx.fillRect(x + w * 0.05, y + h * 0.06, ladLen, h * 0.045);
+  ctx.fillRect(x + w * 0.05, y + h * 0.15, ladLen, h * 0.045);
+  for (let i = 0; i < 5; i += 1) ctx.fillRect(x + w * 0.05 + (ladLen / 5) * i, y + h * 0.06, w * 0.02, h * 0.135);
+  // Body, with the same lit-from-above shading as the rear view.
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, bodyTop, w, bodyBot - bodyTop, w * 0.02);
+  ctx.fill();
+  const shade = ctx.createLinearGradient(0, bodyTop, 0, bodyBot);
+  shade.addColorStop(0, 'rgba(255,255,255,0.20)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.22)');
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.roundRect(x, bodyTop, w, bodyBot - bodyTop, w * 0.02);
+  ctx.fill();
+  // Cab at the front (right): window, door seam, light bar.
+  ctx.fillStyle = '#BFE3EA';
+  ctx.beginPath();
+  ctx.roundRect(x + w * 0.79, bodyTop + h * 0.07, w * 0.15, h * 0.24, 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.fillRect(x + w * 0.76, bodyTop, w * 0.012, bodyBot - bodyTop);
+  ctx.fillStyle = variant % 2 === 0 ? '#FF3B30' : '#2E86FF';
+  ctx.fillRect(x + w * 0.83, bodyTop - h * 0.045, w * 0.08, h * 0.05);
+  // Shutter slats along the flank and a hose reel amidships.
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  for (let i = 0; i < 3; i += 1) ctx.fillRect(x + w * 0.3, bodyTop + h * (0.1 + i * 0.13), w * 0.38, h * 0.04);
+  ctx.beginPath();
+  ctx.arc(x + w * 0.52, bodyTop + (bodyBot - bodyTop) * 0.62, h * 0.09, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#C9CDD4';
+  ctx.beginPath();
+  ctx.arc(x + w * 0.52, bodyTop + (bodyBot - bodyTop) * 0.62, h * 0.032, 0, Math.PI * 2);
+  ctx.fill();
+  // Wheel arches cut dark, then the wheels with silver hubs.
+  const wr = h * 0.17;
+  for (const fx of [0.2, 0.8]) {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.arc(x + w * fx, baseY - wr * 0.8, wr * 1.28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#14100C';
+    ctx.beginPath();
+    ctx.arc(x + w * fx, baseY - wr * 0.8, wr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#C9CDD4';
+    ctx.beginPath();
+    ctx.arc(x + w * fx, baseY - wr * 0.8, wr * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Rear chevrons.
+  ctx.fillStyle = '#F7D038';
+  ctx.beginPath();
+  ctx.moveTo(x, bodyTop + h * 0.18);
+  ctx.lineTo(x + w * 0.06, bodyTop + (bodyBot - bodyTop) * 0.5);
+  ctx.lineTo(x, bodyBot - h * 0.06);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** A circuit's true outline, walked from its road's curves, cached. */
+const outlineCache = new Map();
+function outlineFor(trackIndex) {
+  if (!outlineCache.has(trackIndex)) {
+    const road = buildRoad(TRACKS[trackIndex], 7);
+    const pts = circuitPoints({ road });
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const p of pts) {
+      minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+      minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+    }
+    outlineCache.set(trackIndex, { pts, minX, maxX, minY, maxY });
+  }
+  return outlineCache.get(trackIndex);
+}
+
+function drawCircuitShape(ctx, trackIndex, cx, cy, w, h) {
+  const { pts, minX, maxX, minY, maxY } = outlineFor(trackIndex);
+  const scale = Math.min(w / (maxX - minX), h / (maxY - minY));
+  ctx.strokeStyle = PALETTE.cream;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  pts.forEach((p, i) => {
+    const px = cx + (p.x - minX) * scale - ((maxX - minX) * scale) / 2;
+    const py = cy + (p.y - minY) * scale - ((maxY - minY) * scale) / 2;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.closePath();
+  ctx.stroke();
+  // The start point, in gold.
+  const s = pts[0];
+  ctx.fillStyle = PALETTE.gold;
+  ctx.beginPath();
+  ctx.arc(cx + (s.x - minX) * scale - ((maxX - minX) * scale) / 2, cy + (s.y - minY) * scale - ((maxY - minY) * scale) / 2, 3, 0, Math.PI * 2);
+  ctx.fill();
+}
 
 function text(ctx, str, x, y, size, color, font = FONT, align = 'left') {
   ctx.font = `${size}px ${font}`;
@@ -139,25 +259,37 @@ export function drawAlmanac(ctx, sprites) {
   text(ctx, 'THE ALMANAC', 48, 84, 54, PALETTE.cream);
   text(ctx, 'EVERY ENGINE, CIRCUIT AND SYSTEM IN ENGINE No. 9 — ALL NUMBERS ARE THE GAME\u2019S REAL NUMBERS', 50, 118, 17, PALETTE.teal, FONT_BODY);
 
-  // Left: the twelve engines in two columns of six.
+  // Left: the twelve engines in side profile, two columns of six — every
+  // silhouette a different shape, the way a roster should read.
   panel(ctx, 48, 140, 566, 452);
-  text(ctx, 'THE TWELVE ENGINES', 68, 176, 22, PALETTE.teal);
+  text(ctx, 'THE TWELVE ENGINES — BY SILHOUETTE', 68, 176, 22, PALETTE.teal);
   RACERS.forEach((r, i) => {
     const colX = i < 6 ? 68 : 330;
     const yy = 196 + (i % 6) * 64;
-    drawTruckRear(ctx, colX + 34, yy + 44, 62, r.color);
-    text(ctx, r.name, colX + 76, yy + 24, 20, r.player ? PALETTE.orange : PALETTE.cream);
-    text(ctx, `TOP ${r.topKmh} KM/H${r.player ? '  •  YOU' : ''}`, colX + 76, yy + 46, 13, PALETTE.cream, FONT_BODY);
+    drawTruckSide(ctx, colX, yy + 48, 104, r.color, i);
+    text(ctx, r.name, colX + 116, yy + 26, 19, r.player ? PALETTE.orange : PALETTE.cream);
+    text(ctx, `TOP ${r.topKmh} KM/H${r.player ? '  •  YOU' : ''}`, colX + 116, yy + 47, 12, PALETTE.cream, FONT_BODY);
   });
 
-  // Right: the twelve circuits with their counts, weather and cup.
+  // Right: the twelve circuits as shape cards — the true outline walked from
+  // each road's own curves, its corner count, and its cup colour.
   panel(ctx, 638, 140, 594, 452);
-  text(ctx, 'THE TWELVE CIRCUITS', 658, 176, 22, PALETTE.teal);
+  text(ctx, 'THE TWELVE CIRCUITS — BY SHAPE', 658, 176, 22, PALETTE.teal);
+  const cupEdge = ['#C96F2E', '#B9C0C9', '#F7D038'];
   TRACKS.forEach((t, i) => {
-    const yy = 196 + i * 33;
-    if (i % 4 === 0) text(ctx, CUPS[i / 4].name, 658, yy + 6, 12, PALETTE.gold);
-    text(ctx, t.name, 770, yy + 22, 16, PALETTE.cream);
-    text(ctx, `${t.metres.toLocaleString('en-US')} M • ${t.corners} CORNERS • ${t.bumps} BUMPS • ${t.weather}`, 1232, yy + 22, 12, PALETTE.cream, FONT_BODY, 'right');
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = 654 + col * 192;
+    const y = 190 + row * 100;
+    ctx.fillStyle = 'rgba(16,40,44,0.85)';
+    ctx.fillRect(x, y, 182, 94);
+    ctx.strokeStyle = cupEdge[Math.floor(i / 4)];
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, 180, 92);
+    drawCircuitShape(ctx, i, x + 56, y + 36, 84, 46);
+    text(ctx, `${t.corners}`, x + 168, y + 42, 26, PALETTE.gold, FONT, 'right');
+    text(ctx, 'CORNERS', x + 168, y + 58, 9, PALETTE.teal, FONT_BODY, 'right');
+    text(ctx, t.name.toUpperCase(), x + 91, y + 84, 13, PALETTE.cream, FONT, 'center');
   });
 
   // Bottom: the championship's arithmetic, as giant tiles.
@@ -256,30 +388,72 @@ export function drawResults(ctx, sprites, race) {
 
   // Right column: the full finishing table, all twelve engines.
   panel(ctx, 472, 140, 760, 420);
-  text(ctx, 'POS', 500, 176, 17, PALETTE.teal);
-  text(ctx, 'ENGINE', 580, 176, 17, PALETTE.teal);
-  text(ctx, 'TIME', 830, 176, 17, PALETTE.teal);
-  text(ctx, 'POINTS', 1010, 176, 17, PALETTE.teal);
-  text(ctx, 'MEDAL', 1120, 176, 17, PALETTE.teal);
+  text(ctx, 'POS', 500, 172, 16, PALETTE.teal);
+  text(ctx, 'ENGINE', 580, 172, 16, PALETTE.teal);
+  text(ctx, 'TIME', 830, 172, 16, PALETTE.teal);
+  text(ctx, 'POINTS', 1010, 172, 16, PALETTE.teal);
+  text(ctx, 'MEDAL', 1120, 172, 16, PALETTE.teal);
   results.order.forEach((r, i) => {
-    const y = 210 + i * 31;
+    const y = 200 + i * 22;
     const medal = i === 0 ? 'GOLD' : i === 1 ? 'SILVER' : i === 2 ? 'BRONZE' : '—';
     const isPlayer = r.def.player;
     if (isPlayer) {
       ctx.fillStyle = 'rgba(255,122,26,0.22)';
-      ctx.fillRect(480, y - 24, 744, 32);
+      ctx.fillRect(480, y - 17, 744, 23);
     }
-    text(ctx, `${i + 1}`, 500, y, 20, i === 0 ? PALETTE.gold : PALETTE.cream);
-    text(ctx, r.isChief ? `${r.name} — CHIEF` : r.name, 580, y, 20, isPlayer ? PALETTE.orange : PALETTE.cream);
-    text(ctx, formatTime(r.finishTime), 830, y, 20, PALETTE.cream);
-    text(ctx, `+${r.earned}`, 1010, y, 20, PALETTE.gold);
-    text(ctx, medal, 1120, y, 17, i < 3 ? PALETTE.gold : PALETTE.cream);
+    text(ctx, `${i + 1}`, 500, y, 17, i === 0 ? PALETTE.gold : PALETTE.cream);
+    text(ctx, r.isChief ? `${r.name} — CHIEF` : r.name, 580, y, 17, isPlayer ? PALETTE.orange : PALETTE.cream);
+    text(ctx, formatTime(r.finishTime), 830, y, 17, PALETTE.cream);
+    text(ctx, `+${r.earned}`, 1010, y, 17, PALETTE.gold);
+    text(ctx, medal, 1120, y, 15, i < 3 ? PALETTE.gold : PALETTE.cream);
   });
+  // At the line: the finish moment as a scene — the player's engine in side
+  // profile crossing the chequered line, and the margin that decided it.
+  const sceneY = 470;
+  const sceneGrad = ctx.createLinearGradient(0, sceneY, 0, sceneY + 76);
+  sceneGrad.addColorStop(0, '#3A2A3E');
+  sceneGrad.addColorStop(0.62, '#6E4A3A');
+  sceneGrad.addColorStop(0.63, '#2E2A26');
+  sceneGrad.addColorStop(1, '#232019');
+  ctx.fillStyle = sceneGrad;
+  ctx.fillRect(488, sceneY, 728, 76);
+  ctx.strokeStyle = PALETTE.panelEdge;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(489, sceneY + 1, 726, 74);
+  // The chequered line and the engine crossing it.
+  for (let i = 0; i < 6; i += 1) {
+    ctx.fillStyle = i % 2 === 0 ? '#F2EFE6' : '#1B130C';
+    ctx.fillRect(880, sceneY + 34 + i * 7, 7, 7);
+    ctx.fillStyle = i % 2 === 0 ? '#1B130C' : '#F2EFE6';
+    ctx.fillRect(887, sceneY + 34 + i * 7, 7, 7);
+  }
+  drawTruckSide(ctx, 700, sceneY + 74, 190, race.player.color, 0);
+  const margin = playerPlace === 1
+    ? (results.order[1].finishTime - results.order[0].finishTime).toFixed(2)
+    : (results.playerTime - results.order[0].finishTime).toFixed(2);
+  text(ctx, 'AT THE LINE', 504, sceneY + 24, 15, PALETTE.teal);
+  text(ctx, playerPlace === 1 ? `WON BY ${margin} S` : `${margin} S BEHIND THE WINNER`, 504, sceneY + 52, 19, PALETTE.gold);
+  text(ctx, `${race.track.name.toUpperCase()}  •  ${LAPS} LAPS`, 1200, sceneY + 24, 13, PALETTE.cream, FONT_BODY, 'right');
 
   // Bottom: the championship after this race, three columns of four.
   panel(ctx, 48, 576, 1184, 172);
   const cup = CUPS[Math.min(2, Math.floor(race.raceIndex / 4))];
   text(ctx, `CHAMPIONSHIP AFTER RACE ${race.raceIndex + 1} OF 12  •  ${cup.name}`, 68, 608, 19, PALETTE.teal);
+  // Medal pips: the championship's 36 medals, the player's filled in gold.
+  const medalsWon = race.medalsWon ?? (playerPlace <= 3 ? 1 : 0);
+  text(ctx, `MEDALS ${medalsWon} OF 36`, 1216, 592, 12, PALETTE.teal, FONT_BODY, 'right');
+  for (let i = 0; i < 36; i += 1) {
+    ctx.beginPath();
+    ctx.arc(1216 - 4 - (35 - i) * 12.5, 606, 4, 0, Math.PI * 2);
+    if (i < medalsWon) {
+      ctx.fillStyle = PALETTE.gold;
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(242,239,230,0.4)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+  }
   race.standings.forEach((row, i) => {
     const colX = 68 + Math.floor(i / 4) * 396;
     const y = 644 + (i % 4) * 26;

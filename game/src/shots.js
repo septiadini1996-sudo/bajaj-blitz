@@ -8,6 +8,22 @@ import { LAPS, SEG_LEN, STEP } from './config.js';
 import { TRACKS } from './tracks.js';
 import { createRace, kmh, stepRace } from './physics.js';
 import { awardParts } from './parts.js';
+import { mulberry32 } from './road.js';
+
+/**
+ * The physics rolls Math.random for traffic moods and finish-time jitter.
+ * Staging borrows a seeded stream so every dossier frame is reproducible —
+ * same seed, same race, same numbers, every capture.
+ */
+function withSeededRandom(seed, fn) {
+  const real = Math.random;
+  Math.random = mulberry32(seed * 7919 + 13);
+  try {
+    return fn();
+  } finally {
+    Math.random = real;
+  }
+}
 
 const SCREEN_MENU = 'menu';
 const SCREEN_RACE = 'race';
@@ -98,6 +114,10 @@ function standingsAfterRace1() {
  * finish: the results of a completed race, player on the podium.
  */
 export function stageShot(name, seed = 7) {
+  return withSeededRandom(seed, () => stageShotSeeded(name, seed));
+}
+
+function stageShotSeeded(name, seed) {
   if (name === 'almanac') {
     const race = createRace(TRACKS[0], seed, { raceIndex: 0 });
     return { screen: SCREEN_ALMANAC, race, standings: race.standings, selectedTrack: 0 };
@@ -115,6 +135,7 @@ export function stageShot(name, seed = 7) {
     // The workshop panel on the results screen reads what this race earned.
     race.partsEarned = awardParts(race, []);
     race.partsOwned = race.partsEarned.length;
+    race.medalsWon = 1; // race 1 of the championship, won: one gold of 36
     return { screen: SCREEN_RESULTS, race, standings: race.standings, selectedTrack: 0 };
   }
   if (name === 'action') {

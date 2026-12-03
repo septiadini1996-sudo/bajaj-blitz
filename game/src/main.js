@@ -100,6 +100,7 @@ function runGame(sprites, renderer, ctx) {
   // The workshop: parts owned and equipped, kept between sessions.
   let garage = readJson('engine-no9.garage', null) ?? { owned: [], equipped: [], chiefsBeaten: 0 };
   let raceIndex = champStarted ? readJson('engine-no9.raceIndex', 0) : 0;
+  let medals = 0;
   let selectedTrack = 0;
   let race = null;
   let menuButtons = [];
@@ -166,6 +167,10 @@ function runGame(sprites, renderer, ctx) {
     }).filter(Boolean);
     race.partsEarned = earned;
     race.partsOwned = garage.owned.length;
+    // Medals across this championship, for the results screen's pips.
+    if (race.raceIndex === 0) medals = 0;
+    if (pos <= 3) medals += 1;
+    race.medalsWon = medals;
     saveJson('engine-no9.garage', garage);
     announce(`Finished ${pos} of 12. ${pos <= 3 ? 'Medal!' : ''} ASH championship points: ${standings.find((s) => s.name === 'ASH').points}.${earned.length ? ` New parts: ${earned.map((p) => p.name).join(', ')}.` : ''}`);
     if (demo) {

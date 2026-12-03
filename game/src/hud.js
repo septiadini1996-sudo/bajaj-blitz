@@ -49,7 +49,7 @@ const TACTICS = {
 };
 
 /** The circuit outline as points, walked from the road's real curves. */
-function circuitPoints(race) {
+export function circuitPoints(race) {
   const pts = [{ x: 0, y: 0 }];
   let heading = -Math.PI / 2;
   let x = 0;
@@ -219,16 +219,16 @@ export function drawHud(ctx, race) {
 
   // Warnings and messages, centre screen.
   if (race.bumpWarn && race.airborne <= 0) {
-    text(ctx, 'SPEED BUMP AHEAD — LIFT OFF!', VIEW.width / 2, 150, 24, PALETTE.warn, FONT, 'center');
+    text(ctx, 'SPEED BUMP AHEAD — LIFT OFF!', VIEW.width / 2, 150, 28, PALETTE.warn, FONT, 'center');
   }
   if (race.messageTime > 0 && race.message) {
-    ctx.font = `34px ${FONT}`;
+    ctx.font = `49px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 8;
     ctx.strokeStyle = 'rgba(20,12,6,0.85)';
-    ctx.strokeText(race.message, VIEW.width / 2, 210);
+    ctx.strokeText(race.message, VIEW.width / 2, 204);
     ctx.fillStyle = PALETTE.gold;
-    ctx.fillText(race.message, VIEW.width / 2, 210);
+    ctx.fillText(race.message, VIEW.width / 2, 204);
   }
   if (race.crashFlash > 0) {
     ctx.fillStyle = `rgba(255,59,48,${(race.crashFlash * 0.35).toFixed(2)})`;
