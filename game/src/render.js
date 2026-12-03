@@ -5,6 +5,30 @@ import { PALETTE, ROAD_HALF, SEG_LEN, VIEW } from './config.js';
 import { kmh } from './physics.js';
 import { projectRacer, visibleSegments } from './road.js';
 
+/** Deterministic 0..1 hash from an integer — texture that never flickers. */
+function hash01(n) {
+  const s = Math.sin(n * 12.9898) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+/** A soft ground shadow: three nested ellipses, darkest in the middle. */
+function groundShadow(ctx, cx, baseY, w, strength = 1) {
+  ctx.save();
+  ctx.fillStyle = `rgba(10,8,6,${0.16 * strength})`;
+  ctx.beginPath();
+  ctx.ellipse(cx, baseY, w * 0.58, w * 0.085, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = `rgba(10,8,6,${0.16 * strength})`;
+  ctx.beginPath();
+  ctx.ellipse(cx, baseY, w * 0.44, w * 0.06, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = `rgba(10,8,6,${0.18 * strength})`;
+  ctx.beginPath();
+  ctx.ellipse(cx, baseY, w * 0.3, w * 0.04, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 function polygon(ctx, x1, y1, x2, y2, x3, y3, x4, y4, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -36,6 +60,16 @@ function drawBackdrop(ctx, race, sprites, horizonY) {
   }
   ctx.fillStyle = track.ground;
   ctx.fillRect(0, horizonY, VIEW.width, VIEW.height - horizonY);
+  // Cloud shadows drifting slowly across the ground: the light in the world
+  // moves even when the player does not.
+  ctx.fillStyle = 'rgba(20,26,16,0.10)';
+  for (let i = 0; i < 3; i += 1) {
+    const cx = ((i * 470 + race.time * 14 + race.skyOffset * 0.35) % (VIEW.width + 500)) - 250;
+    const cy = horizonY + 60 + i * 110;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 260 - i * 40, 26 + i * 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 /** One road segment: asphalt, shoulders, rumble strips, lane dashes, bumps. */
@@ -51,6 +85,35 @@ function drawRoadSegment(ctx, race, seg, track) {
   polygon(ctx, p1.x - p1.w * 1.22, p1.y, p1.x + p1.w * 1.22, p1.y, p2.x + p2.w * 1.22, p2.y, p2.x - p2.w * 1.22, p2.y, '#8A7A5A');
   polygon(ctx, p1.x - p1.w * 1.14, p1.y, p1.x + p1.w * 1.14, p1.y, p2.x + p2.w * 1.14, p2.y, p2.x - p2.w * 1.14, p2.y, seg.shade ? '#D8402E' : '#F2EFE6');
   polygon(ctx, p1.x - p1.w, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x - p2.w, p2.y, road);
+  // Wheel-polished tracks: two darker bands where tyres actually run.
+  for (const side of [-0.36, 0.36]) {
+    polygon(
+      ctx,
+      p1.x + (side - 0.13) * p1.w, p1.y, p1.x + (side + 0.13) * p1.w, p1.y,
+      p2.x + (side + 0.13) * p2.w, p2.y, p2.x + (side - 0.13) * p2.w, p2.y,
+      'rgba(0,0,0,0.09)',
+    );
+  }
+  // Wet sheen on rain circuits: the whole surface holds the sky.
+  if (track.weather === 'RAIN') {
+    polygon(ctx, p1.x - p1.w, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x - p2.w, p2.y, 'rgba(190,215,235,0.07)');
+  }
+  // Asphalt grain on near segments: deterministic speckles and patches, so
+  // the surface reads as material instead of a flat fill.
+  const segH = p1.y - p2.y;
+  if (segH > 3.5) {
+    for (let k = 0; k < 4; k += 1) {
+      const r1 = hash01(seg.index * 7 + k * 131);
+      const r2 = hash01(seg.index * 13 + k * 57);
+      const t = r2;
+      const wAt = p2.w + (p1.w - p2.w) * t;
+      const sx = (p2.x + (p1.x - p2.x) * t) + (r1 - 0.5) * 1.7 * wAt;
+      const sy = p2.y + segH * t;
+      const sw = Math.max(1, wAt * 0.05 * (0.5 + r1));
+      ctx.fillStyle = k % 2 === 0 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.05)';
+      ctx.fillRect(sx, sy, sw, Math.max(1, segH * 0.16));
+    }
+  }
   // Puddle: a still sheet of sky lying on the asphalt.
   if (seg.puddle) {
     polygon(
@@ -155,6 +218,7 @@ function drawTraffic(ctx, sprites, proj, vehicle) {
   }
   const w = Math.min(baseW * (vehicle.kind === 'bus' ? 1.5 : 1), 520);
   const h = w * (vehicle.kind === 'bus' ? 0.62 : 0.58);
+  groundShadow(ctx, proj.x, proj.y + h * 0.04, w, 0.8);
   const x = proj.x - w / 2;
   const y = proj.y - h;
   const body = vehicle.kind === 'bus' ? '#3A6EA5' : '#2E8C7A';
@@ -180,6 +244,7 @@ function drawTraffic(ctx, sprites, proj, vehicle) {
 
 /** A wooden gerobak (street cart): the one small obstacle drawn in code. */
 function drawGerobak(ctx, proj, w) {
+  groundShadow(ctx, proj.x, proj.y + w * 0.03, w, 0.7);
   const h = w * 0.62;
   const x = proj.x - w / 2;
   const y = proj.y - h;
@@ -210,17 +275,29 @@ function drawGerobak(ctx, proj, w) {
  * chevron panel every real engine wears on its rear. Bold flat shapes that
  * stay an engine at any distance — hero, rivals and roster alike.
  */
-export function drawTruckRear(ctx, cx, baseY, w, color) {
+export function drawTruckRear(ctx, cx, baseY, w, color, flash = -1) {
   const h = w * 0.8;
   const x = cx - w / 2;
   const y = baseY - h;
-  // Light bar on the roof: red and blue halves on a dark bar.
+  // Light bar on the roof: red and blue halves on a dark bar. When a flash
+  // phase is passed, the halves strobe in turn with a halo — a working
+  // emergency light, not a painted stripe.
   ctx.fillStyle = '#22242A';
   ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.52, h * 0.06);
-  ctx.fillStyle = '#FF3B30';
-  ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.24, h * 0.06);
-  ctx.fillStyle = '#2E86FF';
-  ctx.fillRect(cx + w * 0.02, y - h * 0.06, w * 0.24, h * 0.06);
+  if (flash >= 0) {
+    const redOn = flash % 1 < 0.5;
+    ctx.fillStyle = redOn ? 'rgba(255,59,48,0.35)' : 'rgba(46,134,255,0.35)';
+    ctx.fillRect((redOn ? cx - w * 0.3 : cx) - w * 0.02, y - h * 0.1, w * 0.34, h * 0.14);
+    ctx.fillStyle = redOn ? '#FF6B61' : '#FF3B30';
+    ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.24, h * 0.06);
+    ctx.fillStyle = redOn ? '#2E86FF' : '#7DB4FF';
+    ctx.fillRect(cx + w * 0.02, y - h * 0.06, w * 0.24, h * 0.06);
+  } else {
+    ctx.fillStyle = '#FF3B30';
+    ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.24, h * 0.06);
+    ctx.fillStyle = '#2E86FF';
+    ctx.fillRect(cx + w * 0.02, y - h * 0.06, w * 0.24, h * 0.06);
+  }
   // Roof ladder: two silver rails with rungs, lying flat across the top.
   ctx.fillStyle = '#C9CDD4';
   ctx.fillRect(x + w * 0.1, y - h * 0.015, w * 0.8, h * 0.03);
@@ -231,6 +308,19 @@ export function drawTruckRear(ctx, cx, baseY, w, color) {
   ctx.beginPath();
   ctx.roundRect(x, y + h * 0.08, w, h * 0.85, w * 0.05);
   ctx.fill();
+  // Shading: lit from above, dark at the sills, with a bright crown line —
+  // the flat colour becomes a shaped body.
+  const shade = ctx.createLinearGradient(0, y + h * 0.08, 0, y + h * 0.93);
+  shade.addColorStop(0, 'rgba(255,255,255,0.20)');
+  shade.addColorStop(0.35, 'rgba(255,255,255,0.02)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.22)');
+  ctx.fillStyle = shade;
+  ctx.beginPath();
+  ctx.roundRect(x, y + h * 0.08, w, h * 0.85, w * 0.05);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.13)';
+  ctx.fillRect(x + w * 0.015, y + h * 0.1, w * 0.045, h * 0.8);
+  ctx.fillRect(x + w * 0.94, y + h * 0.1, w * 0.045, h * 0.8);
   // Roller-shutter door in the middle, with its slats.
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   ctx.fillRect(cx - w * 0.21, y + h * 0.2, w * 0.42, h * 0.4);
@@ -266,6 +356,14 @@ export function drawTruckRear(ctx, cx, baseY, w, color) {
     ctx.fill();
   }
   ctx.restore();
+  // Rear step bumper and corner marker lights.
+  ctx.fillStyle = '#26221E';
+  ctx.fillRect(x + w * 0.04, baseY - h * 0.045, w * 0.92, h * 0.045);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(x + w * 0.04, baseY - h * 0.045, w * 0.92, h * 0.012);
+  ctx.fillStyle = '#FF9F1A';
+  ctx.fillRect(x + w * 0.03, y + h * 0.6, w * 0.035, h * 0.05);
+  ctx.fillRect(x + w * 0.935, y + h * 0.6, w * 0.035, h * 0.05);
   // Wheels.
   ctx.fillStyle = '#14100C';
   ctx.beginPath();
@@ -279,7 +377,14 @@ function drawRival(ctx, sprites, tintedCache, proj, racer) {
   if (proj.behind || proj.scale <= 0) return;
   const w = Math.min(proj.scale * 7000 * (VIEW.width / 2) * 0.02, 430);
   if (w < 6) return;
-  drawTruckRear(ctx, proj.x, proj.y + 4, w, racer.color);
+  groundShadow(ctx, proj.x, proj.y + 6, w, 0.9);
+  drawTruckRear(ctx, proj.x, proj.y + 4, w, racer.color, (performance.now() / 280 + racer.name.length) % 1);
+  // Distance haze: far engines fade toward the sky's warmth, which is what
+  // puts air between the player and the pack.
+  if (w < 130) {
+    ctx.fillStyle = `rgba(219,198,168,${((1 - w / 130) * 0.38).toFixed(2)})`;
+    ctx.fillRect(proj.x - w / 2, proj.y + 4 - w * 0.86, w, w * 0.88);
+  }
   // Name tag above the rival.
   if (w > 34) {
     const topY = proj.y + 4 - w * 0.86;
@@ -294,7 +399,7 @@ function drawRival(ctx, sprites, tintedCache, proj, racer) {
 }
 
 /** The hero bajaj, big at the bottom of the frame, leaning into the bends. */
-function drawPlayer(ctx, race, sprites) {
+function drawPlayer(ctx, race, sprites, braking = false) {
   const player = race.player;
   const baseW = 350;
   const w = baseW * (1 + kmh(player.speed) / 900);
@@ -310,13 +415,44 @@ function drawPlayer(ctx, race, sprites) {
   const shakeX = race.shake > 0 ? (Math.random() - 0.5) * 14 * race.shake : 0;
   const cy = VIEW.height - 28 - airLift + bob;
   const squash = race.landSquash || 0;
+  // The shadow stays on the road: as the engine lifts, it shrinks and fades,
+  // which is what sells the height.
+  groundShadow(ctx, cx + shakeX, VIEW.height - 24, w * (1 - airLift / 320), Math.max(0.25, 1 - airLift / 110));
+  // Siren spill: while the siren sounds, red and blue light wash the road
+  // around the engine, alternating with the light bar.
+  if (race.horn > 0) {
+    const phase = (race.time * 6) % 1 < 0.5;
+    for (const [dx, col] of [[-w * 0.34, phase ? '255,59,48' : '46,134,255'], [w * 0.34, phase ? '46,134,255' : '255,59,48']]) {
+      const glow = ctx.createRadialGradient(cx + dx, cy - h * 0.2, 6, cx + dx, cy - h * 0.2, w * 0.52);
+      glow.addColorStop(0, `rgba(${col},0.30)`);
+      glow.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx + dx - w * 0.55, cy - h * 0.75, w * 1.1, h * 0.85);
+    }
+  }
+  // Boost heat: a warm halo behind the engine while the boost burns.
+  if (race.boost > 0) {
+    const glow = ctx.createRadialGradient(cx, cy - h * 0.3, 10, cx, cy - h * 0.3, w * 0.72);
+    glow.addColorStop(0, 'rgba(255,150,40,0.28)');
+    glow.addColorStop(1, 'rgba(255,150,40,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - w * 0.75, cy - h * 1.05, w * 1.5, h * 1.1);
+  }
   ctx.save();
   ctx.translate(cx + shakeX, cy);
   ctx.rotate(tilt);
   ctx.translate(wheelLift * 0.4, -Math.abs(wheelLift) * 0.35);
   if (squash > 0) ctx.scale(1 + squash * 0.05, 1 - squash * 0.07);
-  drawTruckRear(ctx, 0, 0, w, player.color);
+  drawTruckRear(ctx, 0, 0, w, player.color, (race.time * 3.4) % 1);
   ctx.restore();
+  // Brake lights: two red pools low on the rear while the engine slows.
+  if (braking) {
+    ctx.fillStyle = 'rgba(255,40,30,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(cx - w * 0.3, cy - h * 0.1, w * 0.075, h * 0.035, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + w * 0.3, cy - h * 0.1, w * 0.075, h * 0.035, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // Two-stroke smoke behind the exhaust; puddle spray reads blue-white.
   for (const p of race.particles) {
     const alpha = Math.max(0, (p.life / p.maxLife) * 0.5 * (p.alpha ?? 1));
@@ -350,6 +486,7 @@ function drawSpeedLines(ctx, race) {
 
 export function createRenderer(canvas, sprites) {
   const ctx = canvas.getContext('2d');
+  let prevSpeed = 0;
   const tintedCache = new Map();
   const tinted = (hue) => {
     if (!tintedCache.has(hue)) tintedCache.set(hue, sprites.tinted(hue));
@@ -395,9 +532,17 @@ export function createRenderer(canvas, sprites) {
       if (item.kind === 'traffic') drawTraffic(ctx, sprites, proj, item.obj);
       else drawRival(ctx, sprites, tinted, proj, item.obj);
     }
-    drawPlayer(ctx, race, sprites);
+    const braking = player.speed < prevSpeed - 2 && player.speed > 40;
+    prevSpeed = player.speed;
+    drawPlayer(ctx, race, sprites, braking);
     drawSpeedLines(ctx, race);
     drawWeather(ctx, race);
+    // Cinematic grade: a soft vignette seats the frame's corners.
+    const vig = ctx.createRadialGradient(VIEW.width / 2, VIEW.height * 0.46, VIEW.height * 0.42, VIEW.width / 2, VIEW.height * 0.52, VIEW.height * 0.98);
+    vig.addColorStop(0, 'rgba(16,8,2,0)');
+    vig.addColorStop(1, 'rgba(16,8,2,0.26)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   }
 
   return { drawRace, ctx };
