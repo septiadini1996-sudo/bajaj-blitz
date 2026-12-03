@@ -6,6 +6,7 @@ import { FONT, FONT_BODY, LAPS, MEDALS, PALETTE, VIEW } from './config.js';
 import { TRACKS } from './tracks.js';
 import { RACERS } from './racers.js';
 import { formatTime } from './physics.js';
+import { drawTruckRear } from './render.js';
 
 function text(ctx, str, x, y, size, color, font = FONT, align = 'left') {
   ctx.font = `${size}px ${font}`;
@@ -82,16 +83,13 @@ export function drawMenu(ctx, sprites, standings, selectedTrack, champStarted) {
   const buttons = [];
   backdrop(ctx, sprites, false);
 
-  // Hero bajaj, big on the right; title on the left.
-  const hero = sprites.hero;
-  const hw = 620;
-  const hh = (hw * hero.height) / hero.width;
-  ctx.drawImage(hero, VIEW.width - hw - 10, 250 - hh * 0.32, hw, hh);
-  text(ctx, 'BAJAJ', 48, 150, 96, PALETTE.cream);
-  text(ctx, 'BLITZ', 48, 240, 96, PALETTE.orange);
-  text(ctx, 'JAKARTA THREE-WHEELER RACING  •  4 CIRCUITS  •  6 RACERS  •  3 LAPS', 50, 282, 21, PALETTE.cream, FONT_BODY);
-  text(ctx, 'A 4-race championship. Points 25-18-15-12-10-8. Leaning bajajs,', 50, 312, 19, PALETTE.cream, FONT_BODY);
-  text(ctx, 'two-stroke smoke, working horns and a speed bump on every circuit.', 50, 336, 19, PALETTE.cream, FONT_BODY);
+  // The hero engine, big on the right; title on the left.
+  drawTruckRear(ctx, VIEW.width - 250, 330, 430, '#E23B2E');
+  text(ctx, 'ENGINE', 48, 150, 96, PALETTE.cream);
+  text(ctx, 'No. 9', 48, 240, 96, PALETTE.orange);
+  text(ctx, 'FIRE-TRUCK STREET RACING  •  4 CIRCUITS  •  6 ENGINES  •  3 LAPS', 50, 282, 21, PALETTE.cream, FONT_BODY);
+  text(ctx, 'A 4-race championship. Points 25-18-15-12-10-8. Leaning engines,', 50, 312, 19, PALETTE.cream, FONT_BODY);
+  text(ctx, 'diesel smoke, working sirens and a speed bump on every circuit.', 50, 336, 19, PALETTE.cream, FONT_BODY);
 
   // The four circuits, each a button (keys 1-4 or click).
   let y = 380;
@@ -116,7 +114,7 @@ export function drawMenu(ctx, sprites, standings, selectedTrack, champStarted) {
     standings.forEach((row, i) => {
       const yy = 452 + i * 30;
       text(ctx, `${i + 1}`, 800, yy, 20, i === 0 ? PALETTE.gold : PALETTE.cream);
-      text(ctx, row.name, 836, yy, 20, row.name === 'DINI' ? PALETTE.orange : PALETTE.cream);
+      text(ctx, row.name, 836, yy, 20, row.name === 'ASH' ? PALETTE.orange : PALETTE.cream);
       text(ctx, `${row.points} pts`, 1130, yy, 20, PALETTE.cream, FONT, 'right');
     });
   }
@@ -125,7 +123,7 @@ export function drawMenu(ctx, sprites, standings, selectedTrack, champStarted) {
   panel(ctx, 780, 660, 452, 62, PALETTE.gold);
   text(ctx, champStarted ? 'NEXT RACE  (ENTER)' : 'START CHAMPIONSHIP  (ENTER)', 1006, 700, 20, PALETTE.cream, FONT, 'center');
   buttons.push({ id: 'start', x: 780, y: 660, w: 452, h: 62 });
-  text(ctx, 'Controls: ↑ throttle  •  ↓ brake  •  ← → steer  •  Space horn  •  P pause  •  M sound  •  1-4 pick a circuit', 48, 762, 17, PALETTE.cream, FONT_BODY);
+  text(ctx, 'Controls: ↑ throttle  •  ↓ brake  •  ← → steer  •  Space siren  •  P pause  •  M sound  •  1-4 pick a circuit', 48, 762, 17, PALETTE.cream, FONT_BODY);
   return buttons;
 }
 
@@ -137,17 +135,14 @@ export function drawMenu(ctx, sprites, standings, selectedTrack, champStarted) {
 export function drawAlmanac(ctx, sprites) {
   backdrop(ctx, sprites, true);
   text(ctx, 'THE ALMANAC', 48, 84, 54, PALETTE.cream);
-  text(ctx, 'EVERY RACER, CIRCUIT AND SYSTEM IN BAJAJ BLITZ — ALL NUMBERS ARE THE GAME\u2019S REAL NUMBERS', 50, 118, 17, PALETTE.teal, FONT_BODY);
+  text(ctx, 'EVERY ENGINE, CIRCUIT AND SYSTEM IN ENGINE No. 9 — ALL NUMBERS ARE THE GAME\u2019S REAL NUMBERS', 50, 118, 17, PALETTE.teal, FONT_BODY);
 
   // Left: the six racers, each in its own racing colour.
   panel(ctx, 48, 140, 566, 452);
-  text(ctx, 'THE SIX RACERS', 68, 176, 22, PALETTE.teal);
+  text(ctx, 'THE SIX ENGINES', 68, 176, 22, PALETTE.teal);
   RACERS.forEach((r, i) => {
-    const yy = 196 + i * 66;
-    const img = sprites.tinted(r.hue);
-    const w = 92;
-    const h = (w * img.height) / img.width;
-    ctx.drawImage(img, 68, yy + 44 - h, w, h);
+    const yy = 206 + i * 64;
+    drawTruckRear(ctx, 114, yy + 46, 76, r.color);
     text(ctx, r.name, 176, yy + 26, 24, r.player ? PALETTE.orange : PALETTE.cream);
     text(ctx, `TOP ${r.topKmh} KM/H`, 176, yy + 50, 15, PALETTE.cream, FONT_BODY);
     text(ctx, `ACCEL ×${r.accel.toFixed(2)}  •  GRIP ×${r.handling.toFixed(2)}${r.player ? '  •  YOU' : ''}`, 330, yy + 50, 15, PALETTE.cream, FONT_BODY);
@@ -169,7 +164,7 @@ export function drawAlmanac(ctx, sprites) {
     ['41', 'CORNERS IN TOTAL'],
     ['18', 'SPEED BUMPS'],
     ['52', 'TRAFFIC VEHICLES'],
-    ['6,400 M', 'OF JAKARTA ROAD'],
+    ['6,400 M', 'OF CITY ROAD'],
     ['25-18-15-12-10-8', 'POINTS PER RACE'],
     ['4 RACES × 3 LAPS', 'ONE CHAMPION'],
   ];
@@ -179,7 +174,7 @@ export function drawAlmanac(ctx, sprites) {
     text(ctx, big, x + 93, 668, big.length > 7 ? 19 : 34, PALETTE.gold, FONT, 'center');
     text(ctx, small, x + 93, 700, 13, PALETTE.cream, FONT_BODY, 'center');
   });
-  text(ctx, 'MECHANICS: LEAN-TO-DRIFT BOOST  •  HORN PARTS TRAFFIC  •  LIFT OFF OVER SPEED BUMPS OR FLY', 640, 766, 17, PALETTE.cream, FONT_BODY, 'center');
+  text(ctx, 'MECHANICS: LEAN-TO-DRIFT BOOST  •  SIREN PARTS TRAFFIC  •  LIFT OFF OVER SPEED BUMPS OR FLY', 640, 766, 17, PALETTE.cream, FONT_BODY, 'center');
 }
 
 /** The letter grade a race earns, from the finish and the race's own record. */
@@ -215,7 +210,7 @@ export function drawResults(ctx, sprites, race) {
   const playerPlace = results.playerPlace;
   const title = playerPlace === 1 ? 'WINNER! GOLD MEDAL!' : playerPlace <= 3 ? `FINISH ${playerPlace} — ${MEDALS[playerPlace - 1]} MEDAL!` : `FINISH ${playerPlace} OF 6`;
   text(ctx, title, VIEW.width / 2, 84, 44, playerPlace === 1 ? PALETTE.gold : PALETTE.cream, FONT, 'center');
-  text(ctx, `${race.track.name}  •  ${LAPS} LAPS  •  DINI\u2019S TIME ${formatTime(results.playerTime)}  •  BEST LAP ${formatLapMs(s.bestLapMs)}`, VIEW.width / 2, 118, 19, PALETTE.teal, FONT_BODY, 'center');
+  text(ctx, `${race.track.name}  •  ${LAPS} LAPS  •  ${race.player.name}\u2019S TIME ${formatTime(results.playerTime)}  •  BEST LAP ${formatLapMs(s.bestLapMs)}`, VIEW.width / 2, 118, 19, PALETTE.teal, FONT_BODY, 'center');
 
   // Left column: the grade and where the drive was won, from the physics log.
   panel(ctx, 48, 140, 400, 300, PALETTE.gold);
@@ -227,7 +222,7 @@ export function drawResults(ctx, sprites, race) {
   const lines = [
     `DRIFT BOOSTS ×${s.driftBoosts}`,
     `OVERTAKES ×${s.overtakes}`,
-    `HORN CLEARANCES ×${s.hornClears}`,
+    `SIREN CLEARANCES ×${s.hornClears}`,
     `SMOOTH BUMPS ×${s.smoothBumps}`,
     `AIRBORNE LAUNCHES ×${s.launches}`,
     `PEAK SPEED ${s.topKmh} KM/H`,
@@ -274,14 +269,14 @@ export function drawResults(ctx, sprites, race) {
   race.standings.forEach((row, i) => {
     const colX = i < 3 ? 68 : 660;
     const y = 544 + (i % 3) * 44;
-    text(ctx, `${i + 1}. ${row.name}`, colX, y, 22, row.name === 'DINI' ? PALETTE.orange : PALETTE.cream);
+    text(ctx, `${i + 1}. ${row.name}`, colX, y, 22, row.name === 'ASH' ? PALETTE.orange : PALETTE.cream);
     text(ctx, `${row.points} PTS`, colX + 480, y, 22, PALETTE.cream, FONT, 'right');
     if (i === 0) text(ctx, 'LEADER', colX + 300, y, 15, PALETTE.gold, FONT_BODY);
   });
   // Feats: what this drive earned, named like a fighting game's bonuses.
   const feats = [];
   if (playerPlace === 1) feats.push('RACE WINNER');
-  if (s.hornClears >= 25) feats.push('HORN MASTER');
+  if (s.hornClears >= 25) feats.push('SIREN MASTER');
   if (s.overtakes >= 5) feats.push('CHARGER');
   if (s.driftBoosts >= 3) feats.push('LEAN MACHINE');
   if (s.smoothBumps >= 3) feats.push('SMOOTH OPERATOR');

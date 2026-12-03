@@ -204,66 +204,101 @@ function drawGerobak(ctx, proj, w) {
   ctx.stroke();
 }
 
-/** A rival bajaj, drawn in code in the racer's own colour: a bold flat
- * three-wheeler that stays a bajaj at any road distance. (The hero painting,
- * re-tinted and shrunk, read as a mangled toy — measured across four
- * captures. The painting is the hero's alone now.) */
+/**
+ * A fire engine from behind, drawn in code: the livery colour, a roof
+ * ladder, a light bar, a roller-shutter door, hose reels, and the yellow
+ * chevron panel every real engine wears on its rear. Bold flat shapes that
+ * stay an engine at any distance — hero, rivals and roster alike.
+ */
+export function drawTruckRear(ctx, cx, baseY, w, color) {
+  const h = w * 0.8;
+  const x = cx - w / 2;
+  const y = baseY - h;
+  // Light bar on the roof: red and blue halves on a dark bar.
+  ctx.fillStyle = '#22242A';
+  ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.52, h * 0.06);
+  ctx.fillStyle = '#FF3B30';
+  ctx.fillRect(cx - w * 0.26, y - h * 0.06, w * 0.24, h * 0.06);
+  ctx.fillStyle = '#2E86FF';
+  ctx.fillRect(cx + w * 0.02, y - h * 0.06, w * 0.24, h * 0.06);
+  // Roof ladder: two silver rails with rungs, lying flat across the top.
+  ctx.fillStyle = '#C9CDD4';
+  ctx.fillRect(x + w * 0.1, y - h * 0.015, w * 0.8, h * 0.03);
+  ctx.fillRect(x + w * 0.1, y + h * 0.05, w * 0.8, h * 0.03);
+  for (let i = 0; i < 5; i += 1) ctx.fillRect(x + w * (0.16 + i * 0.15), y - h * 0.015, w * 0.035, h * 0.095);
+  // Body in the livery colour.
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x, y + h * 0.08, w, h * 0.85, w * 0.05);
+  ctx.fill();
+  // Roller-shutter door in the middle, with its slats.
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillRect(cx - w * 0.21, y + h * 0.2, w * 0.42, h * 0.4);
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  for (let i = 0; i < 4; i += 1) ctx.fillRect(cx - w * 0.21, y + h * (0.26 + i * 0.09), w * 0.42, h * 0.02);
+  // Hose reels: two dark drums either side of the shutter.
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = '#26221E';
+    ctx.beginPath();
+    ctx.arc(cx + s * w * 0.33, y + h * 0.4, w * 0.085, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#C9CDD4';
+    ctx.beginPath();
+    ctx.arc(cx + s * w * 0.33, y + h * 0.4, w * 0.03, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Chevron panel across the lower rear: yellow with livery teeth.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y + h * 0.66, w, h * 0.27);
+  ctx.clip();
+  ctx.fillStyle = '#F7D038';
+  ctx.fillRect(x, y + h * 0.66, w, h * 0.27);
+  ctx.fillStyle = color;
+  const step = w * 0.16;
+  for (let i = -1; i < 8; i += 1) {
+    ctx.beginPath();
+    const bx = x + i * step;
+    ctx.moveTo(bx, y + h * 0.93);
+    ctx.lineTo(bx + step * 0.5, y + h * 0.66);
+    ctx.lineTo(bx + step, y + h * 0.93);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // Wheels.
+  ctx.fillStyle = '#14100C';
+  ctx.beginPath();
+  ctx.arc(x + w * 0.18, baseY - h * 0.03, h * 0.075, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.82, baseY - h * 0.03, h * 0.075, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** A rival engine: the shared truck drawing in the racer's livery. */
 function drawRival(ctx, sprites, tintedCache, proj, racer) {
   if (proj.behind || proj.scale <= 0) return;
   const w = Math.min(proj.scale * 7000 * (VIEW.width / 2) * 0.02, 430);
   if (w < 6) return;
-  const h = w * 0.78;
-  const x = proj.x - w / 2;
-  const y = proj.y - h;
-  const color = racer.color;
-  // Rear body: rounded box in the racer's colour, darker sill below.
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.roundRect(x + w * 0.08, y + h * 0.38, w * 0.84, h * 0.5, w * 0.08);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,0.22)';
-  ctx.fillRect(x + w * 0.08, y + h * 0.74, w * 0.84, h * 0.14);
-  // Canopy: a dark dome over the cabin.
-  ctx.fillStyle = '#20303A';
-  ctx.beginPath();
-  ctx.arc(proj.x, y + h * 0.42, w * 0.34, Math.PI, 0);
-  ctx.fill();
-  // Windshield: a pale trapezoid under the dome's front.
-  ctx.fillStyle = '#CFEAF2';
-  ctx.beginPath();
-  ctx.moveTo(proj.x - w * 0.2, y + h * 0.42);
-  ctx.lineTo(proj.x + w * 0.2, y + h * 0.42);
-  ctx.lineTo(proj.x + w * 0.13, y + h * 0.62);
-  ctx.lineTo(proj.x - w * 0.13, y + h * 0.62);
-  ctx.closePath();
-  ctx.fill();
-  // Cream stripe and the two rear wheels (the third is the hidden front).
-  ctx.fillStyle = '#FFF3D6';
-  ctx.fillRect(x + w * 0.08, y + h * 0.6, w * 0.84, h * 0.07);
-  ctx.fillStyle = '#14100C';
-  ctx.beginPath();
-  ctx.arc(x + w * 0.26, proj.y - h * 0.04, h * 0.11, 0, Math.PI * 2);
-  ctx.arc(x + w * 0.74, proj.y - h * 0.04, h * 0.11, 0, Math.PI * 2);
-  ctx.fill();
+  drawTruckRear(ctx, proj.x, proj.y + 4, w, racer.color);
   // Name tag above the rival.
   if (w > 34) {
+    const topY = proj.y + 4 - w * 0.86;
     ctx.font = `bold ${Math.max(11, Math.round(w * 0.11))}px ${'system-ui, sans-serif'}`;
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(20,12,6,0.8)';
     const tw = ctx.measureText(racer.name).width + 12;
-    ctx.fillRect(proj.x - tw / 2, y - 24, tw, 19);
-    ctx.fillStyle = color;
-    ctx.fillText(racer.name, proj.x, y - 10);
+    ctx.fillRect(proj.x - tw / 2, topY - 24, tw, 19);
+    ctx.fillStyle = racer.color;
+    ctx.fillText(racer.name, proj.x, topY - 10);
   }
 }
 
 /** The hero bajaj, big at the bottom of the frame, leaning into the bends. */
 function drawPlayer(ctx, race, sprites) {
   const player = race.player;
-  const img = sprites.hero;
   const baseW = 350;
   const w = baseW * (1 + kmh(player.speed) / 900);
-  const h = (w * img.height) / img.width;
+  const h = w * 0.86;
   const cx = VIEW.width / 2 + player.x * 130;
   const airLift = race.airborne > 0 ? Math.sin((1 - race.airborne / race.airborneTime) * Math.PI) * 90 : 0;
   const bob = Math.sin(race.time * 7) * (kmh(player.speed) > 60 ? 2.5 : 0.8);
@@ -280,7 +315,7 @@ function drawPlayer(ctx, race, sprites) {
   ctx.rotate(tilt);
   ctx.translate(wheelLift * 0.4, -Math.abs(wheelLift) * 0.35);
   if (squash > 0) ctx.scale(1 + squash * 0.05, 1 - squash * 0.07);
-  ctx.drawImage(img, -w / 2, -h, w, h);
+  drawTruckRear(ctx, 0, 0, w, player.color);
   ctx.restore();
   // Two-stroke smoke behind the exhaust; puddle spray reads blue-white.
   for (const p of race.particles) {

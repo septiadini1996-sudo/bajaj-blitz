@@ -1,4 +1,4 @@
-// The four circuits of the Jakarta championship. Each track is a list of road
+// The four circuits of the Engine No. 9 championship. Each track is a list of road
 // sections: `len` in segments (20 m each), `curve` (-6..6, how hard the road
 // bends) and `hill` (total climb in world units across the section). The numbers
 // below are the real track lengths, corner counts and traffic densities the
@@ -6,13 +6,13 @@
 export const TRACKS = [
   {
     id: 'kota-tua',
-    name: 'KOTA TUA',
-    place: 'Batavia Lama, Jakarta Barat',
+    name: 'OLD TOWN',
+    place: 'The old town',
     metres: 1400,
     corners: 9,
     traffic: 14,
     bumps: 4,
-    blurb: 'old-town stone streets, tight corners',
+    blurb: 'stone streets, tight corners, market stalls',
     sky: ['#F7C873', '#E8A85C', '#7C5A3A'],
     ground: '#5E8C4A',
     groundAlt: '#547F43',
@@ -33,13 +33,13 @@ export const TRACKS = [
   },
   {
     id: 'pasar-senen',
-    name: 'PASAR SENEN',
-    place: 'Pasar Senen, Jakarta Pusat',
+    name: 'MARKET MILE',
+    place: 'The market district',
     metres: 1700,
     corners: 12,
     traffic: 18,
     bumps: 6,
-    blurb: 'angkot vans, street carts and market crowds',
+    blurb: 'delivery vans, carts and market crowds',
     sky: ['#F2B45C', '#D98E4A', '#6E4A30'],
     ground: '#6B7C46',
     groundAlt: '#61713F',
@@ -63,8 +63,8 @@ export const TRACKS = [
   },
   {
     id: 'puncak',
-    name: 'PUNCAK',
-    place: 'Tanjakan Puncak, Jawa Barat',
+    name: 'SUMMIT PASS',
+    place: 'The mountain pass',
     metres: 2100,
     corners: 14,
     traffic: 8,
@@ -93,8 +93,8 @@ export const TRACKS = [
   },
   {
     id: 'pelabuhan',
-    name: 'PELABUHAN',
-    place: 'Tanjung Priok, Jakarta Utara',
+    name: 'HARBOURFRONT',
+    place: 'The harbourfront',
     metres: 1200,
     corners: 6,
     traffic: 12,

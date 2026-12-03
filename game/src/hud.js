@@ -34,11 +34,11 @@ function gapAheadSeconds(race) {
 
 /** Rival tactics, one line each — the flavour a tactics card carries. */
 const TACTICS = {
-  BUDI: 'FASTEST ON THE STRAIGHTS',
-  SARI: 'HOLDS THE INSIDE LINE',
-  JOKO: 'BRAKES LATE, LEANS HARD',
-  DEWI: 'SMOOTH OVER EVERY BUMP',
-  AGUS: 'WIDE IN, NARROW OUT',
+  EMBER: 'FASTEST ON THE STRAIGHTS',
+  CINDER: 'HOLDS THE INSIDE LINE',
+  FLINT: 'BRAKES LATE, LEANS HARD',
+  SMOKE: 'SMOOTH OVER EVERY BUMP',
+  BLAZE: 'WIDE IN, NARROW OUT',
 };
 
 /** The circuit outline as points, walked from the road's real curves. */
@@ -119,7 +119,7 @@ export function drawHud(ctx, race) {
   text(ctx, `${race.track.name}  •  RACE ${race.raceIndex + 1}/4`, 32, 44, 17, PALETTE.teal);
   text(ctx, `LAP ${Math.min(player.lap, LAPS)}/${LAPS}`, 32, 82, 30, PALETTE.cream);
   text(ctx, formatTime(race.time), 196, 82, 30, PALETTE.cream);
-  text(ctx, '6 RACERS • 4 TRACKS • 41 CORNERS • 18 SPEED BUMPS', 32, 112, 13, PALETTE.cream, FONT_BODY);
+  text(ctx, '6 ENGINES • 4 CIRCUITS • 41 CORNERS • 18 BUMPS', 32, 112, 13, PALETTE.cream, FONT_BODY);
 
   // Top-right: live position, the gap ahead, championship points.
   panel(ctx, VIEW.width - 262, 14, 246, 112);
@@ -231,7 +231,7 @@ export function drawCountdown(ctx, race) {
   ctx.strokeText(label, VIEW.width / 2, 330);
   ctx.fillStyle = n <= 0 ? PALETTE.gold : PALETTE.cream;
   ctx.fillText(label, VIEW.width / 2, 330);
-  text(ctx, 'HOLD ↑ TO LAUNCH — ← → TO STEER — SPACE = HORN', VIEW.width / 2, 390, 22, PALETTE.cream, FONT_BODY, 'center');
+  text(ctx, 'HOLD ↑ TO LAUNCH — ← → TO STEER — SPACE = SIREN', VIEW.width / 2, 390, 22, PALETTE.cream, FONT_BODY, 'center');
 }
 
 /** The pause overlay. */

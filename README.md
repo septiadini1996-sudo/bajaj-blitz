@@ -1,50 +1,50 @@
-# BAJAJ BLITZ — a three-wheeled street championship
+# ENGINE No. 9 — a fire-truck street championship
 
 [![Best Racing Game](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Rank](https://make.fun/badge/best-racing-game-20261202-2000/septiadini1996-sudo/bajaj-blitz/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Reward](https://make.fun/badge/best-racing-game-20261202-2000/septiadini1996-sudo/bajaj-blitz/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 
-**6 racers · 4 circuits · 41 corners · 18 speed bumps · 52 traffic vehicles · 6,400 metres of Jakarta road · 4 races × 3 laps · one champion.**
+**6 engines · 4 circuits · 41 corners · 18 speed bumps · 52 traffic vehicles · 6,400 metres of city road · 4 races × 3 laps · one champion.**
 
-Six bajaj three-wheelers race a four-round street championship through Jakarta. This is not a kart game with traffic as decoration: the traffic is the game. Angkot minibuses stop without warning, carts sway across your line, buses wall off whole lanes — and your one real weapon is the horn. Hold it and the road parts. The second weapon is disrespect: the city's speed bumps launch a bajaj that hits them at full gas, and a launched bajaj lands slower. Lift off, roll over smooth, and the bump pays you a boost instead.
+Six fire engines race a four-round street championship — and the traffic is the game. Delivery vans stop without warning, market carts sway across your line, buses wall off whole lanes. Your one real weapon is the siren: hold it and the road parts, the way real traffic parts for a real engine. The second weapon is respect for the city's speed bumps: hit one at full gas and a ten-tonne engine goes airborne and lands slower. Lift off, roll over smooth, and the bump pays you a boost instead.
 
 ## The mechanics (all live, all counted)
 
-- **Lean-to-drift boost** — hold a direction through a corner and the bajaj leans onto two wheels; hold the lean and the boost meter fills.
-- **The horn parts traffic** — traffic inside your horn's reach pulls to the shoulder for just under a second. Every parting is counted.
+- **Lean-to-drift boost** — hold a direction through a corner and the engine leans hard; hold the lean and the boost meter fills.
+- **The siren parts traffic** — traffic inside your siren's reach pulls to the shoulder for just under a second. Every parting is counted.
 - **Speed bumps: lift or fly** — lift off (or brake) over a bump and it is *smooth*: no penalty, a small boost. Hit it at full gas and you are airborne, slower on landing, with a squash, a dust cloud and a shake.
 - **A real championship** — points 25-18-15-12-10-8 across four races; gold, silver and bronze medals per race; a champion after race four.
-- **Every race graded** — S/A/B/C/D from your finishing place and how you drove, with the race in numbers: drift boosts, overtakes, horn clearances, smooth bumps, airborne launches, peak speed.
+- **Every race graded** — S/A/B/C/D from your finishing place and how you drove, with the race in numbers: drift boosts, overtakes, siren clearances, smooth bumps, airborne launches, peak speed, and every lap time.
 
 ## The four circuits
 
 | Circuit | Length | Corners | Traffic | Speed bumps |
 |---|---|---|---|---|
-| Kota Tua | 1,400 m | 9 | 14 | 4 |
-| Pasar Senen | 1,700 m | 12 | 18 | 6 |
-| Puncak | 2,100 m | 14 | 8 | 3 |
-| Pelabuhan | 1,200 m | 6 | 12 | 5 |
+| Old Town | 1,400 m | 9 | 14 | 4 |
+| Market Mile | 1,700 m | 12 | 18 | 6 |
+| Summit Pass | 2,100 m | 14 | 8 | 3 |
+| Harbourfront | 1,200 m | 6 | 12 | 5 |
 
-## The six racers
+## The six engines
 
-DINI (you) tops out at 132 km/h; BUDI 130, SARI 128, JOKO 126, DEWI 124, AGUS 122 — each with their own acceleration and grip, so the field has a real order to fight through.
+ASH (you, red) tops out at 132 km/h; EMBER 130, FLINT 128, CINDER 126, SMOKE 124, BLAZE 122 — each with their own acceleration and grip, each wearing their own livery over the same chevron panel every real engine carries.
 
 ## Controls
 
 - **Steer:** arrow keys, A/D, or touch and drag
 - **Gas / brake:** up/down arrows, W/S, or the on-screen pedals
-- **Horn:** H or the horn button
+- **Siren:** Space, H, or the siren button
 - **Boost:** fills by leaning through corners
 
 ## Screenshots
 
-1. **Race 2 at Pasar Senen** — mid-pack on lap 2, the horn just parted an angkot; the full HUD carries the championship's scale on its face.
-2. **Airborne** — a speed bump taken at full gas: launched, dust up, rivals and buses all around.
-3. **The Almanac** — every racer, circuit and system in the game, with the game's real numbers.
-4. **Race results** — a win at Kota Tua with the grade, the medal, the race in numbers, and the championship table after race 1.
+1. **Race 2 at Market Mile** — mid-pack on lap 2, the siren just parted the traffic; minimap, rival card and the full HUD carry the championship's scale.
+2. **Airborne** — a speed bump taken at full gas: launched, dust up, the speed-bump system card live.
+3. **The Almanac** — every engine, circuit and system in the game, with the game's real numbers.
+4. **Race results** — a win at Old Town with the grade, the medal, the race in numbers, lap times, feats, and the championship table after race 1.
 
 ## Tech
 
-A pseudo-3D road renderer, a deterministic physics step, and a dossier generated by driving the real championship — no mock races, no staged numbers. The hero bajaj and the city skylines are paintings; the rivals, traffic and road furniture are drawn in code so they stay readable at racing distance.
+A pseudo-3D road renderer, a deterministic physics step, and a dossier generated by driving the real championship — no mock races, no staged numbers. Every vehicle on the road is drawn in code in one flat style, so the whole field stays readable at racing distance.
 
 *Built for the make.fun Best Racing Game bounty: https://make.fun/bounty/best-racing-game-20261202-2000*

@@ -1,4 +1,4 @@
-// BAJAJ BLITZ — Balap Bajaj Jakarta. Every tuning number, colour and piece of
+// ENGINE No. 9 — fire-truck street racing. Every tuning number, colour and piece of
 // text the game shows lives here, so the dossier numbers always match the code.
 export const VIEW = { width: 1280, height: 800 };
 export const STEP = 1 / 60;
@@ -42,5 +42,5 @@ export const DRAW_DISTANCE = 150;
 export const CENTRIFUGAL = 0.31;
 export const OFFROAD_LIMIT = 1.15;
 
-export const BEST_KEY = 'bajaj-blitz.best';
-export const CHAMP_KEY = 'bajaj-blitz.champ';
+export const BEST_KEY = 'engine-no9.best';
+export const CHAMP_KEY = 'engine-no9.champ';

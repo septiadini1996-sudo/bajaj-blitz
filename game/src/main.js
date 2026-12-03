@@ -79,7 +79,7 @@ function runShot(sprites, renderer, ctx) {
     if (painted < 2) requestAnimationFrame(paint);
     else {
       window.__shotReady = true;
-      document.title = `BAJAJ BLITZ shot=${shot}`;
+      document.title = `ENGINE No. 9 shot=${shot}`;
       console.log(`SHOT ready: ${shot}`);
     }
   }
@@ -92,9 +92,9 @@ function runGame(sprites, renderer, ctx) {
   let standings = readJson(CHAMP_KEY, null);
   let champStarted = standings !== null;
   if (!standings) {
-    standings = ['DINI', 'BUDI', 'SARI', 'JOKO', 'DEWI', 'AGUS'].map((name) => ({ name, points: 0 }));
+    standings = ['ASH', 'EMBER', 'FLINT', 'CINDER', 'SMOKE', 'BLAZE'].map((name) => ({ name, points: 0 }));
   }
-  let raceIndex = champStarted ? readJson('bajaj-blitz.raceIndex', 0) : 0;
+  let raceIndex = champStarted ? readJson('engine-no9.raceIndex', 0) : 0;
   let selectedTrack = 0;
   let race = null;
   let menuButtons = [];
@@ -119,7 +119,7 @@ function runGame(sprites, renderer, ctx) {
       demo,
     });
     raceIndex = index;
-    saveJson('bajaj-blitz.raceIndex', index);
+    saveJson('engine-no9.raceIndex', index);
     screen = 'race';
     lastLap = 1;
     audio.unlock();
@@ -133,9 +133,9 @@ function runGame(sprites, renderer, ctx) {
     audio.engine(0, false, false);
     audio.fanfare();
     const pos = race.results.playerPlace;
-    announce(`Finished ${pos} of 6. ${race.results.playerPlace <= 3 ? 'Medal!' : ''} DINI championship points: ${standings.find((s) => s.name === 'DINI').points}.`);
+    announce(`Finished ${pos} of 6. ${race.results.playerPlace <= 3 ? 'Medal!' : ''} ASH championship points: ${standings.find((s) => s.name === 'ASH').points}.`);
     if (demo) {
-      demoSay(`finish pos=${pos} time=${race.results.playerTime.toFixed(2)} points=${standings.find((s) => s.name === 'DINI').points}`);
+      demoSay(`finish pos=${pos} time=${race.results.playerTime.toFixed(2)} points=${standings.find((s) => s.name === 'ASH').points}`);
       demoDone = true;
       window.__demoDone = true;
     }
@@ -144,7 +144,7 @@ function runGame(sprites, renderer, ctx) {
   function backToMenu() {
     screen = 'menu';
     race = null;
-    announce('BAJAJ BLITZ main menu.');
+    announce('ENGINE No. 9 main menu.');
   }
 
   function driveInput() {
@@ -201,7 +201,7 @@ function runGame(sprites, renderer, ctx) {
     if ((actions & ACTION_CONFIRM) || click) {
       if (race.raceIndex >= 3) {
         try { window.localStorage.removeItem(CHAMP_KEY); } catch { /* ignore */ }
-        standings = ['DINI', 'BUDI', 'SARI', 'JOKO', 'DEWI', 'AGUS'].map((name) => ({ name, points: 0 }));
+        standings = ['ASH', 'EMBER', 'FLINT', 'CINDER', 'SMOKE', 'BLAZE'].map((name) => ({ name, points: 0 }));
         champStarted = false;
         raceIndex = 0;
         backToMenu();
@@ -279,11 +279,11 @@ function runGame(sprites, renderer, ctx) {
     demoSay('start race 1 Kota Tua, autopilot driving');
     startRace(0);
   }
-  announce('BAJAJ BLITZ. Press Enter or click to start the championship.');
+  announce('ENGINE No. 9. Press Enter or click to start the championship.');
   requestAnimationFrame(frame);
 }
 
 boot().catch((err) => {
-  console.error('BAJAJ BLITZ failed to start:', err);
-  document.title = 'BAJAJ BLITZ failed to start';
+  console.error('ENGINE No. 9 failed to start:', err);
+  document.title = 'ENGINE No. 9 failed to start';
 });

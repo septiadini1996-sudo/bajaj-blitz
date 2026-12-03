@@ -225,7 +225,7 @@ export function stepRace(race, input, dt = STEP) {
     }
     if (cleared > 0) {
       race.stats.hornClears += cleared;
-      showMessage(race, 'HORN! TRAFFIC PARTS!', 1.1);
+      showMessage(race, 'SIREN! TRAFFIC PARTS!', 1.1);
     }
   }
 

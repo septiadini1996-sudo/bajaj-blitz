@@ -74,12 +74,12 @@ function placeRival(race, r, dz, x) {
 /** Standings as they stand after race 1 of the championship (a real table). */
 function standingsAfterRace1() {
   return [
-    { name: 'DINI', color: '#FF7A1A', points: 25 },
-    { name: 'BUDI', color: '#2E86FF', points: 18 },
-    { name: 'SARI', color: '#E83E8C', points: 15 },
-    { name: 'JOKO', color: '#22B573', points: 12 },
-    { name: 'DEWI', color: '#FFC93C', points: 10 },
-    { name: 'AGUS', color: '#8E44AD', points: 8 },
+    { name: 'ASH', color: '#E23B2E', points: 25 },
+    { name: 'EMBER', color: '#F07B1D', points: 18 },
+    { name: 'FLINT', color: '#F2C230', points: 15 },
+    { name: 'CINDER', color: '#E8E4DA', points: 12 },
+    { name: 'SMOKE', color: '#8A8D93', points: 10 },
+    { name: 'BLAZE', color: '#3FA7D6', points: 8 },
   ];
 }
 
@@ -177,7 +177,7 @@ export function stageShot(name, seed = 7) {
     }));
     return { screen: SCREEN_RACE, race, standings: race.standings, selectedTrack: 1 };
   }
-  // opener: Pasar Senen (the densest circuit), lap 2 of race 2, staged on a
+  // opener: Market Mile (the densest circuit), lap 2 of race 2, staged on a
   // STRAIGHT with a bend visible in the distance. Bends are never staged on:
   // their projection throws the pack off the road and off the frame, and the
   // hero ends up straddling the kerb (both measured across three captures).
@@ -225,7 +225,7 @@ export function stageShot(name, seed = 7) {
   race.drift = false;
   race.playerSteer = 0.3;
   race.roll = 0.15;
-  race.message = 'HORN! TRAFFIC PARTS!';
+  race.message = 'SIREN! TRAFFIC PARTS!';
   race.messageTime = 5;
   race.crashFlash = 0;
   race.shake = 0;

@@ -69,7 +69,7 @@ export function buildRoad(track, seed) {
 
   // Street banners strung over the road: warung and workshop signs, drawn in
   // code by the renderer. A handful per lap, deterministic.
-  const BANNERS = ['WARTEG', 'BENGKEL', 'SATE PADANG', 'BAJAJ JAYA', 'KOPI PAGI'];
+  const BANNERS = ['DINER', 'GARAGE', 'BBQ', 'COFFEE', 'TYRES'];
   segments.forEach((seg, i) => {
     if (i > 12 && i % 23 === 11) seg.banner = BANNERS[Math.floor(i / 23) % BANNERS.length];
   });
