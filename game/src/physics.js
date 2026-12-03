@@ -76,6 +76,7 @@ export function createRace(track, seed, options = {}) {
       bestLapMs: null,
     },
     lapStart: 0,
+    lapTimesLog: [],
     lastPos: 6,
     bumpWarn: false,
     crashFlash: 0,
@@ -267,7 +268,9 @@ export function stepRace(race, input, dt = STEP) {
     player.lap += 1;
     const lapMs = Math.round((race.time - race.lapStart) * 1000);
     race.lapStart = race.time;
-    if (player.lap <= LAPS && (race.stats.bestLapMs === null || lapMs < race.stats.bestLapMs)) {
+    // Every genuine crossing completes a lap (including the final one).
+    race.lapTimesLog.push(lapMs);
+    if (race.stats.bestLapMs === null || lapMs < race.stats.bestLapMs) {
       race.stats.bestLapMs = lapMs;
     }
     if (player.lap > LAPS) {

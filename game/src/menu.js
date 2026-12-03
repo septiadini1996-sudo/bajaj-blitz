@@ -46,7 +46,7 @@ function trackOutline(track, x, y, w, h) {
   const pts = [[0, 0]];
   for (const s of track.sections) {
     for (let i = 0; i < s.len; i += 1) {
-      heading += s.curve * 0.055;
+      heading += s.curve * 0.13;
       px += Math.cos(heading) * 10;
       py += Math.sin(heading) * 10;
       pts.push([px, py]);
@@ -223,7 +223,7 @@ export function drawResults(ctx, sprites, race) {
   text(ctx, raceGrade(race), 128, 316, 130, PALETTE.gold, FONT, 'center');
   text(ctx, `P${playerPlace} OF 6`, 218, 196, 22, PALETTE.cream);
   text(ctx, `+${results.order[playerPlace - 1].earned} POINTS`, 218, 228, 22, PALETTE.gold);
-  text(ctx, 'THE RACE IN NUMBERS', 218, 264, 15, PALETTE.teal, FONT_BODY);
+  text(ctx, 'THE RACE IN NUMBERS', 218, 252, 15, PALETTE.teal, FONT_BODY);
   const lines = [
     `DRIFT BOOSTS ×${s.driftBoosts}`,
     `OVERTAKES ×${s.overtakes}`,
@@ -233,8 +233,18 @@ export function drawResults(ctx, sprites, race) {
     `PEAK SPEED ${s.topKmh} KM/H`,
   ];
   lines.forEach((line, i) => {
-    text(ctx, line, 218, 292 + i * 24, 15, PALETTE.cream, FONT_BODY);
+    text(ctx, line, 218, 276 + i * 21, 15, PALETTE.cream, FONT_BODY);
   });
+  // Lap times, the best one starred — every lap the player actually drove.
+  const lapTimes = race.lapTimesLog ?? [];
+  if (lapTimes.length > 0) {
+    const best = Math.min(...lapTimes);
+    const strip = lapTimes
+      .map((ms) => `${formatLapMs(ms)}${ms === best ? ' ★' : ''}`)
+      .join('  ·  ');
+    text(ctx, 'LAP TIMES', 218, 402, 13, PALETTE.teal);
+    text(ctx, strip, 218, 424, 14, PALETTE.cream, FONT_BODY);
+  }
 
   // Right column: the finishing table.
   panel(ctx, 472, 140, 760, 300);
@@ -268,6 +278,17 @@ export function drawResults(ctx, sprites, race) {
     text(ctx, `${row.points} PTS`, colX + 480, y, 22, PALETTE.cream, FONT, 'right');
     if (i === 0) text(ctx, 'LEADER', colX + 300, y, 15, PALETTE.gold, FONT_BODY);
   });
+  // Feats: what this drive earned, named like a fighting game's bonuses.
+  const feats = [];
+  if (playerPlace === 1) feats.push('RACE WINNER');
+  if (s.hornClears >= 25) feats.push('HORN MASTER');
+  if (s.overtakes >= 5) feats.push('CHARGER');
+  if (s.driftBoosts >= 3) feats.push('LEAN MACHINE');
+  if (s.smoothBumps >= 3) feats.push('SMOOTH OPERATOR');
+  if (s.launches === 0) feats.push('NEVER LEFT THE GROUND');
+  if (feats.length > 0) {
+    text(ctx, `FEATS: ${feats.slice(0, 4).join('  •  ')}`, 68, 664, 15, PALETTE.gold);
+  }
   const lastRace = race.raceIndex >= 3;
   text(
     ctx,

@@ -157,6 +157,9 @@ export function stageShot(name, seed = 7) {
       placeRival(race, r, [1500, 2900, -700, -1300, -2000][i]);
       r.speed = 200 - i * 4;
     });
+    // The launch in this frame is a counted launch, whichever staging path
+    // produced it (the system card reads the same counter).
+    race.stats.launches = Math.max(1, race.stats.launches);
     race.message = 'SPEED BUMP! AIRBORNE!';
     race.messageTime = 5;
     race.crashFlash = 0;
@@ -195,7 +198,7 @@ export function stageShot(name, seed = 7) {
   // depths this camera can actually show (nothing of the road is visible
   // closer than ~600 units) and offsets that stay on the asphalt.
   const stagePlan = [
-    { dz: 700, x: -0.32 },
+    { dz: 700, x: -0.18 },
     { dz: 1000, x: 0.28 },
     { dz: 1400, x: -0.15 },
     { dz: -500, x: 0.3 },
