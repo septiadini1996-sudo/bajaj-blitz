@@ -2,7 +2,7 @@
 // fixed 1/60 s steps, and the renderer paints what is there. The game moves
 // between four screens: menu, race, paused and results.
 //
-// ?shot=menu|race|action|finish stages that frame instead of running the loop
+// ?shot=opener|action|almanac|finish stages that frame instead of running the loop
 // and sets window.__shotReady for a screenshot. ?demo=1 starts a full race
 // with the autopilot driving, three physics steps per frame, and logs every
 // lap and the finish to the console and window.__demoLog.
@@ -13,9 +13,9 @@ import { ACTION_CONFIRM, ACTION_PAUSE, createInput } from './input.js';
 import { createRace, playerPosition, stepRace, TOP_SPEED } from './physics.js';
 import { createRenderer } from './render.js';
 import { drawCountdown, drawHud, drawPaused } from './hud.js';
-import { drawMenu, drawResults } from './menu.js';
+import { drawAlmanac, drawMenu, drawResults } from './menu.js';
 import { loadSprites } from './sprites.js';
-import { SCREEN_MENU, SCREEN_RACE, SCREEN_RESULTS, autopilot, stageShot } from './shots.js';
+import { SCREEN_ALMANAC, SCREEN_MENU, SCREEN_RACE, SCREEN_RESULTS, autopilot, stageShot } from './shots.js';
 
 const MAX_FRAME = 0.25;
 const params = new URLSearchParams(window.location.search);
@@ -67,6 +67,8 @@ function runShot(sprites, renderer, ctx) {
     ctx.clearRect(0, 0, VIEW.width, VIEW.height);
     if (scene.screen === SCREEN_MENU) {
       drawMenu(ctx, sprites, scene.standings, scene.selectedTrack, true);
+    } else if (scene.screen === SCREEN_ALMANAC) {
+      drawAlmanac(ctx, sprites);
     } else if (scene.screen === SCREEN_RESULTS) {
       drawResults(ctx, sprites, scene.race);
     } else {
@@ -121,7 +123,7 @@ function runGame(sprites, renderer, ctx) {
     screen = 'race';
     lastLap = 1;
     audio.unlock();
-    announce(`Balapan ${index + 1} dari 4: ${track.name}. ${TRACKS[index].metres} meter, 3 lap.`);
+    announce(`Race ${index + 1} of 4: ${track.name}. ${TRACKS[index].metres} metres, 3 laps.`);
   }
 
   function endRace() {
@@ -131,7 +133,7 @@ function runGame(sprites, renderer, ctx) {
     audio.engine(0, false, false);
     audio.fanfare();
     const pos = race.results.playerPlace;
-    announce(`Finis ${pos} dari 6. ${race.results.playerPlace <= 3 ? 'Medali!' : ''} Poin kejuaraan DINI: ${standings.find((s) => s.name === 'DINI').points}.`);
+    announce(`Finished ${pos} of 6. ${race.results.playerPlace <= 3 ? 'Medal!' : ''} DINI championship points: ${standings.find((s) => s.name === 'DINI').points}.`);
     if (demo) {
       demoSay(`finish pos=${pos} time=${race.results.playerTime.toFixed(2)} points=${standings.find((s) => s.name === 'DINI').points}`);
       demoDone = true;
@@ -142,7 +144,7 @@ function runGame(sprites, renderer, ctx) {
   function backToMenu() {
     screen = 'menu';
     race = null;
-    announce('Menu utama BAJAJ BLITZ.');
+    announce('BAJAJ BLITZ main menu.');
   }
 
   function driveInput() {
@@ -188,7 +190,7 @@ function runGame(sprites, renderer, ctx) {
     input.takeClick();
     if (actions & ACTION_PAUSE) {
       paused = !paused;
-      announce(paused ? 'Jeda.' : 'Lanjut balapan.');
+      announce(paused ? 'Paused.' : 'Racing again.');
     }
     if (input.keyDown('KeyM')) audio.toggleMute();
   }
@@ -241,11 +243,11 @@ function runGame(sprites, renderer, ctx) {
         if (race.player.lap !== lastLap && race.phase === 'race') {
           lastLap = race.player.lap;
           if (demo) demoSay(`lap ${lastLap} pos=${playerPosition(race)}`);
-          announce(`Lap ${Math.min(lastLap, 3)} dari 3.`);
+          announce(`Lap ${Math.min(lastLap, 3)} of 3.`);
         }
         if (race.airborne > 0 && !race.airborneLogged) {
           race.airborneLogged = true;
-          if (demo) demoSay('airborne over polisi tidur');
+          if (demo) demoSay('airborne over a speed bump');
         }
         if (race.airborne <= 0) race.airborneLogged = false;
         if (race.phase === 'finished') {
@@ -277,7 +279,7 @@ function runGame(sprites, renderer, ctx) {
     demoSay('start race 1 Kota Tua, autopilot driving');
     startRace(0);
   }
-  announce('BAJAJ BLITZ. Tekan Enter atau klik untuk mulai kejuaraan.');
+  announce('BAJAJ BLITZ. Press Enter or click to start the championship.');
   requestAnimationFrame(frame);
 }
 

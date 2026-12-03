@@ -58,10 +58,25 @@ export function createRace(track, seed, options = {}) {
     shake: 0,
     airborne: 0,
     airborneTime: 0,
+    roll: 0,
+    landSquash: 0,
     drift: false,
     driftTime: 0,
     boost: 0,
     horn: 0,
+    // The race's own record, shown in the results breakdown: every number is
+    // counted here, in the physics, never invented by the screens.
+    stats: {
+      driftBoosts: 0,
+      smoothBumps: 0,
+      launches: 0,
+      hornClears: 0,
+      overtakes: 0,
+      topKmh: 0,
+      bestLapMs: null,
+    },
+    lapStart: 0,
+    lastPos: 6,
     bumpWarn: false,
     crashFlash: 0,
     message: '',
@@ -87,8 +102,15 @@ function spawnTraffic(race, rng) {
       z: 3000 + rng() * (race.road.totalLength - 6000),
       offset: (rng() < 0.5 ? -1 : 1) * (0.15 + rng() * 0.55),
       speed: (kind === 'gerobak' ? 0.1 : kind === 'bus' ? 0.22 : 0.3) * TOP_SPEED,
+      cruiseSpeed: (kind === 'gerobak' ? 0.1 : kind === 'bus' ? 0.22 : 0.3) * TOP_SPEED,
       wobble: rng() * Math.PI * 2,
       hit: false,
+      // Living traffic state: angkot stop for passengers and pull away again;
+      // any vehicle can be yielding to the player's horn.
+      mode: 'go',
+      modeTime: 2 + rng() * 5,
+      yieldTime: 0,
+      yieldDir: 1,
     });
   }
 }
@@ -129,7 +151,8 @@ export function stepRace(race, input, dt = STEP) {
     if (race.countdown <= 0) {
       race.phase = 'race';
       race.time = 0;
-      showMessage(race, 'GASSS!', 1.2);
+      race.lapStart = 0;
+      showMessage(race, 'GO!', 1.2);
     }
     return;
   }
@@ -174,46 +197,79 @@ export function stepRace(race, input, dt = STEP) {
       race.drift = false;
       if (race.driftTime > 0.7) {
         race.boost = 1.6;
+        race.stats.driftBoosts += 1;
         showMessage(race, 'DRIFT BOOST!', 1.2);
       }
     }
   }
   race.playerSteer = steer;
+  // Body roll: the bajaj leans with steer, speed and the bend itself. The
+  // renderer reads race.roll, so the lean in every screenshot is this number.
+  const rollTarget = steer * speedRatio * (1 + Math.min(Math.abs(playerSeg.curve), 6) * 0.1);
+  race.roll += (rollTarget - race.roll) * Math.min(1, dt * 8);
+  if (race.landSquash > 0) race.landSquash = Math.max(0, race.landSquash - dt * 3);
 
-  // --- Horn: clears a little traffic ahead, mostly it just feels great. ---
+  // --- Horn: a real tool. Traffic ahead pulls over to the shoulder for a
+  // moment, opening the line; every vehicle that parts is counted. ---
   if (input.horn && race.horn <= 0) {
     race.horn = 0.5;
+    let cleared = 0;
     for (const t of race.traffic) {
       const ahead = (t.z - player.z + road.totalLength) % road.totalLength;
-      if (ahead > 0 && ahead < 1500) t.offset += (t.offset >= 0 ? 1 : -1) * 0.25;
+      if (ahead > 0 && ahead < 1800 && t.yieldTime <= 0) {
+        t.yieldTime = 0.9;
+        t.yieldDir = t.offset >= 0 ? 1 : -1;
+        cleared += 1;
+      }
+    }
+    if (cleared > 0) {
+      race.stats.hornClears += cleared;
+      showMessage(race, 'HORN! TRAFFIC PARTS!', 1.1);
     }
   }
 
-  // --- Speed bumps (polisi tidur): hit one fast and the bajaj flies. ---
+  // --- Speed bumps: lift off the throttle and roll over smooth; stay on the
+  // gas and the bajaj launches, lands hard and pays for it in speed. ---
   const segIndex = Math.floor(player.z / SEG_LEN) % road.segments.length;
   if (playerSeg.bump && race.lastBumpSegment !== segIndex) {
     race.lastBumpSegment = segIndex;
-    if (speedRatio > 0.55) {
+    if (!input.gas || input.brake) {
+      race.shake = Math.max(race.shake, 0.18);
+      race.stats.smoothBumps += 1;
+      showMessage(race, 'SMOOTH!', 0.9);
+    } else if (speedRatio > 0.55) {
       race.airborne = 0.62;
       race.airborneTime = 0.62;
-      player.speed *= 0.94;
-      showMessage(race, 'POLISI TIDUR! TERBANG!', 1.4);
+      player.speed *= 0.88;
+      race.stats.launches += 1;
+      showMessage(race, 'SPEED BUMP! AIRBORNE!', 1.4);
     } else {
       race.shake = 0.35;
     }
   }
+  const wasAirborne = race.airborne > 0;
   if (race.airborne > 0) race.airborne -= dt;
+  if (wasAirborne && race.airborne <= 0) {
+    // Touchdown: suspension squash and a burst of dust.
+    race.landSquash = 1;
+    race.shake = Math.max(race.shake, 0.3);
+    spawnSmoke(race, 10);
+  }
   race.bumpWarn = false;
   for (let n = 1; n <= 8; n += 1) {
     if (road.segments[(segIndex + n) % road.segments.length].bump) race.bumpWarn = true;
   }
 
   // --- Move the player along the road; wrap a lap. ---
-  const prevZ = player.z;
   player.z += player.speed * dt;
   if (player.z >= road.totalLength) {
     player.z -= road.totalLength;
     player.lap += 1;
+    const lapMs = Math.round((race.time - race.lapStart) * 1000);
+    race.lapStart = race.time;
+    if (player.lap <= LAPS && (race.stats.bestLapMs === null || lapMs < race.stats.bestLapMs)) {
+      race.stats.bestLapMs = lapMs;
+    }
     if (player.lap > LAPS) {
       player.finished = true;
       player.finishTime = race.time;
@@ -221,10 +277,37 @@ export function stepRace(race, input, dt = STEP) {
       player.lap = LAPS;
     }
   }
-  void prevZ;
+  // The record: top speed reached and every place gained, counted live.
+  const nowKmh = kmh(player.speed);
+  if (nowKmh > race.stats.topKmh) race.stats.topKmh = nowKmh;
+  const posNow = playerPosition(race);
+  if (posNow < race.lastPos) race.stats.overtakes += race.lastPos - posNow;
+  race.lastPos = posNow;
+  // Puddles throw spray when crossed at pace.
+  if (playerSeg.puddle && speedRatio > 0.3 && Math.random() < 0.6) {
+    spawnSpray(race, 2);
+  }
 
-  // --- Traffic: rolling obstacles the player must dodge. ---
+  // --- Traffic: living obstacles. Angkot stop and pull away again, carts
+  // sway as they are pedalled, and a vehicle the horn has parted holds the
+  // shoulder until its yield timer runs out. ---
   for (const t of race.traffic) {
+    if (t.kind === 'angkot') {
+      t.modeTime -= dt;
+      if (t.modeTime <= 0) {
+        if (t.mode === 'go') { t.mode = 'stop'; t.modeTime = 1 + Math.random() * 1.2; }
+        else { t.mode = 'go'; t.modeTime = 4 + Math.random() * 3; }
+      }
+    }
+    const targetSpeed = t.mode === 'stop' ? 0 : t.cruiseSpeed;
+    t.speed += (targetSpeed - t.speed) * Math.min(1, dt * 2.5);
+    if (t.yieldTime > 0) {
+      t.yieldTime -= dt;
+      const shoulder = t.yieldDir * 1.15;
+      t.offset += (shoulder - t.offset) * Math.min(1, dt * 5);
+    } else if (t.kind === 'gerobak') {
+      t.offset += Math.sin(race.time * 1.7 + t.wobble) * 0.05 * dt;
+    }
     t.z += t.speed * dt;
     if (t.z >= road.totalLength) t.z -= road.totalLength;
     const dz = Math.abs(((t.z - player.z + road.totalLength * 1.5) % road.totalLength) - road.totalLength / 2);
@@ -235,7 +318,7 @@ export function stepRace(race, input, dt = STEP) {
       player.speed *= 0.5;
       race.shake = 1;
       race.crashFlash = 0.5;
-      showMessage(race, t.kind === 'gerobak' ? 'BRAK! GEROBAK!' : 'BRAK! ANGKOT!', 1.4);
+      showMessage(race, t.kind === 'gerobak' ? 'CRUNCH! STREET CART!' : 'CRUNCH! ANGKOT!', 1.4);
       spawnSmoke(race, 14);
     }
     if (dz > road.totalLength / 2 - 500) t.hit = false;
@@ -296,6 +379,21 @@ export function stepRace(race, input, dt = STEP) {
   // --- Finish: when the player crosses the line, the race is scored. ---
   if (player.finished && race.phase !== 'finished') {
     finishRace(race);
+  }
+}
+
+function spawnSpray(race, count) {
+  for (let i = 0; i < count; i += 1) {
+    race.particles.push({
+      x: (Math.random() - 0.5) * 160,
+      y: -Math.random() * 14,
+      size: 8 + Math.random() * 14,
+      life: 0.4 + Math.random() * 0.3,
+      maxLife: 0.7,
+      vx: (Math.random() - 0.5) * 130,
+      vy: -60 - Math.random() * 60,
+      spray: true,
+    });
   }
 }
 

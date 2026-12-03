@@ -6,7 +6,7 @@ export const LAPS = 3;
 export const RACER_COUNT = 6;
 // Championship points for 1st..6th, shown in the menu and the results table.
 export const POINTS = [25, 18, 15, 12, 10, 8];
-export const MEDALS = ['EMAS', 'PERAK', 'PERUNGGU'];
+export const MEDALS = ['GOLD', 'SILVER', 'BRONZE'];
 export const FONT = '"Arial Black", "Segoe UI", system-ui, sans-serif';
 export const FONT_BODY = '"Segoe UI", system-ui, sans-serif';
 
@@ -36,7 +36,7 @@ export const PALETTE = {
 export const SEG_LEN = 200;
 export const SEG_METRES = 20;
 export const ROAD_HALF = 2200;
-export const CAM_HEIGHT = 1080;
+export const CAM_HEIGHT = 720;
 export const CAM_DEPTH = 0.84;
 export const DRAW_DISTANCE = 150;
 export const CENTRIFUGAL = 0.31;

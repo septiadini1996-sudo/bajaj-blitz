@@ -46,10 +46,20 @@ function drawRoadSegment(ctx, race, seg, track) {
   const road = seg.shade ? track.road : track.roadAlt;
   // Grass on both sides of the road, down to the bottom of the frame.
   polygon(ctx, 0, p2.y, VIEW.width, p2.y, VIEW.width, p1.y, 0, p1.y, grass);
-  // Shoulders and asphalt.
+  // Shoulders and asphalt. The inner shoulder band is a racing kerb:
+  // red and white, alternating segment by segment.
   polygon(ctx, p1.x - p1.w * 1.22, p1.y, p1.x + p1.w * 1.22, p1.y, p2.x + p2.w * 1.22, p2.y, p2.x - p2.w * 1.22, p2.y, '#8A7A5A');
-  polygon(ctx, p1.x - p1.w * 1.14, p1.y, p1.x + p1.w * 1.14, p1.y, p2.x + p2.w * 1.14, p2.y, p2.x - p2.w * 1.14, p2.y, seg.shade ? '#C9C9C9' : '#B8B8B8');
+  polygon(ctx, p1.x - p1.w * 1.14, p1.y, p1.x + p1.w * 1.14, p1.y, p2.x + p2.w * 1.14, p2.y, p2.x - p2.w * 1.14, p2.y, seg.shade ? '#D8402E' : '#F2EFE6');
   polygon(ctx, p1.x - p1.w, p1.y, p1.x + p1.w, p1.y, p2.x + p2.w, p2.y, p2.x - p2.w, p2.y, road);
+  // Puddle: a still sheet of sky lying on the asphalt.
+  if (seg.puddle) {
+    polygon(
+      ctx,
+      p1.x - p1.w * 0.55, p1.y, p1.x + p1.w * 0.5, p1.y,
+      p2.x + p2.w * 0.5, p2.y, p2.x - p2.w * 0.55, p2.y,
+      'rgba(168, 200, 216, 0.55)',
+    );
+  }
   // Centre dashes.
   if (seg.shade) {
     const w1 = Math.max(1, p1.w * 0.02);
@@ -83,12 +93,42 @@ function drawRoadSegment(ctx, race, seg, track) {
   }
 }
 
+/** A street banner strung across the road on two poles, drawn in code.
+ * Only mid-distance segments draw one: a near banner's cloth would fill the
+ * frame and hide the road (measured in the first v2 capture). */
+function drawBanner(ctx, seg) {
+  const p1 = seg.p1.screen;
+  if (p1.w < 26 || p1.w > 150) return;
+  const topY = p1.y - p1.w * 1.5;
+  const leftX = p1.x - p1.w * 1.18;
+  const rightX = p1.x + p1.w * 1.18;
+  ctx.strokeStyle = '#4A3220';
+  ctx.lineWidth = Math.max(1.5, p1.w * 0.03);
+  ctx.beginPath();
+  ctx.moveTo(leftX, p1.y);
+  ctx.lineTo(leftX, topY);
+  ctx.moveTo(rightX, p1.y);
+  ctx.lineTo(rightX, topY);
+  ctx.stroke();
+  const clothH = Math.min(p1.w * 0.3, 44);
+  ctx.fillStyle = '#B33A1F';
+  ctx.fillRect(leftX, topY, rightX - leftX, clothH);
+  ctx.fillStyle = '#FFF3D6';
+  ctx.font = `bold ${Math.max(9, Math.round(clothH * 0.62))}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(seg.banner, p1.x, topY + clothH * 0.74);
+}
+
 /** A roadside painting (warung, palm, angkot, gapura) at its segment. */
 function drawRoadSprite(ctx, sprites, seg, sprite, animTime) {
   const img = sprites.props[sprite.kind];
   if (!img) return;
   const scale = seg.p1.screen.scale;
-  const destW = scale * img.width * 1.6 * sprite.scale * (sprite.kind === 'gapura' ? 3.2 : 1);
+  // World-sized like the vehicles (the old formula scaled by the painting's
+  // pixel width and made every prop invisible beyond a few metres). Too far
+  // away to read, a prop is a speck: skip it.
+  const destW = Math.min(scale * 2100 * (VIEW.width / 2) * 0.02 * sprite.scale * (sprite.kind === 'gapura' ? 3.2 : 1), 700);
+  if (destW < 14) return;
   const destH = (destW * img.height) / img.width;
   const destX = seg.p1.screen.x + scale * sprite.offset * ROAD_HALF * (VIEW.width / 2) - destW / 2;
   const destY = seg.p1.screen.y - destH;
@@ -103,21 +143,39 @@ function drawRoadSprite(ctx, sprites, seg, sprite, animTime) {
   ctx.restore();
 }
 
-/** A traffic vehicle on the road, drawn from the paintings where possible. */
+/** A traffic vehicle on the road. Angkot and bus are drawn in code — bold
+ * flat shapes that stay readable at road distance, like the gerobak. (The
+ * painted prop, shrunk to road size, read as a dark smudge.) */
 function drawTraffic(ctx, sprites, proj, vehicle) {
   if (proj.behind || proj.scale <= 0) return;
-  const baseW = proj.scale * 2600 * (VIEW.width / 2) * 0.02;
+  const baseW = proj.scale * 4600 * (VIEW.width / 2) * 0.02;
   if (vehicle.kind === 'gerobak') {
     drawGerobak(ctx, proj, Math.min(baseW, 420));
     return;
   }
-  const img = sprites.props.angkot;
-  const w = Math.min(baseW * (vehicle.kind === 'bus' ? 1.45 : 1), 520);
-  const h = (w * img.height) / img.width;
-  ctx.save();
-  if (vehicle.kind === 'bus') ctx.filter = 'hue-rotate(140deg) saturate(0.9)';
-  ctx.drawImage(img, proj.x - w / 2, proj.y - h, w, h);
-  ctx.restore();
+  const w = Math.min(baseW * (vehicle.kind === 'bus' ? 1.5 : 1), 520);
+  const h = w * (vehicle.kind === 'bus' ? 0.62 : 0.58);
+  const x = proj.x - w / 2;
+  const y = proj.y - h;
+  const body = vehicle.kind === 'bus' ? '#3A6EA5' : '#2E8C7A';
+  // Body and roof.
+  ctx.fillStyle = body;
+  ctx.fillRect(x, y + h * 0.16, w, h * 0.84);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(x, y + h * 0.16, w, h * 0.14);
+  // Window band.
+  ctx.fillStyle = '#BFE3EA';
+  ctx.fillRect(x + w * 0.06, y + h * 0.34, w * 0.88, h * 0.24);
+  ctx.fillStyle = body;
+  for (let i = 1; i < 4; i += 1) ctx.fillRect(x + w * (0.06 + i * 0.22), y + h * 0.34, w * 0.045, h * 0.24);
+  // Stripe and wheels.
+  ctx.fillStyle = '#FF7A1A';
+  ctx.fillRect(x, y + h * 0.66, w, h * 0.09);
+  ctx.fillStyle = '#1B130C';
+  ctx.beginPath();
+  ctx.arc(x + w * 0.24, proj.y - h * 0.05, h * 0.13, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.76, proj.y - h * 0.05, h * 0.13, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 /** A wooden gerobak (street cart): the one small obstacle drawn in code. */
@@ -146,23 +204,56 @@ function drawGerobak(ctx, proj, w) {
   ctx.stroke();
 }
 
-/** A rival bajaj: the hero painting, re-tinted to the rival's colour. */
+/** A rival bajaj, drawn in code in the racer's own colour: a bold flat
+ * three-wheeler that stays a bajaj at any road distance. (The hero painting,
+ * re-tinted and shrunk, read as a mangled toy — measured across four
+ * captures. The painting is the hero's alone now.) */
 function drawRival(ctx, sprites, tintedCache, proj, racer) {
   if (proj.behind || proj.scale <= 0) return;
-  const img = tintedCache(racer.hue);
-  const w = Math.min(proj.scale * 3400 * (VIEW.width / 2) * 0.02, 430);
-  if (w < 4) return;
-  const h = (w * img.height) / img.width;
-  ctx.drawImage(img, proj.x - w / 2, proj.y - h + 4, w, h);
+  const w = Math.min(proj.scale * 7000 * (VIEW.width / 2) * 0.02, 430);
+  if (w < 6) return;
+  const h = w * 0.78;
+  const x = proj.x - w / 2;
+  const y = proj.y - h;
+  const color = racer.color;
+  // Rear body: rounded box in the racer's colour, darker sill below.
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.roundRect(x + w * 0.08, y + h * 0.38, w * 0.84, h * 0.5, w * 0.08);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.fillRect(x + w * 0.08, y + h * 0.74, w * 0.84, h * 0.14);
+  // Canopy: a dark dome over the cabin.
+  ctx.fillStyle = '#20303A';
+  ctx.beginPath();
+  ctx.arc(proj.x, y + h * 0.42, w * 0.34, Math.PI, 0);
+  ctx.fill();
+  // Windshield: a pale trapezoid under the dome's front.
+  ctx.fillStyle = '#CFEAF2';
+  ctx.beginPath();
+  ctx.moveTo(proj.x - w * 0.2, y + h * 0.42);
+  ctx.lineTo(proj.x + w * 0.2, y + h * 0.42);
+  ctx.lineTo(proj.x + w * 0.13, y + h * 0.62);
+  ctx.lineTo(proj.x - w * 0.13, y + h * 0.62);
+  ctx.closePath();
+  ctx.fill();
+  // Cream stripe and the two rear wheels (the third is the hidden front).
+  ctx.fillStyle = '#FFF3D6';
+  ctx.fillRect(x + w * 0.08, y + h * 0.6, w * 0.84, h * 0.07);
+  ctx.fillStyle = '#14100C';
+  ctx.beginPath();
+  ctx.arc(x + w * 0.26, proj.y - h * 0.04, h * 0.11, 0, Math.PI * 2);
+  ctx.arc(x + w * 0.74, proj.y - h * 0.04, h * 0.11, 0, Math.PI * 2);
+  ctx.fill();
   // Name tag above the rival.
-  if (w > 60) {
-    ctx.font = `bold ${Math.max(11, Math.round(w * 0.09))}px ${'system-ui, sans-serif'}`;
+  if (w > 34) {
+    ctx.font = `bold ${Math.max(11, Math.round(w * 0.11))}px ${'system-ui, sans-serif'}`;
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(20,12,6,0.8)';
     const tw = ctx.measureText(racer.name).width + 12;
-    ctx.fillRect(proj.x - tw / 2, proj.y - h - 26, tw, 20);
-    ctx.fillStyle = racer.color;
-    ctx.fillText(racer.name, proj.x, proj.y - h - 11);
+    ctx.fillRect(proj.x - tw / 2, y - 24, tw, 19);
+    ctx.fillStyle = color;
+    ctx.fillText(racer.name, proj.x, y - 10);
   }
 }
 
@@ -170,24 +261,33 @@ function drawRival(ctx, sprites, tintedCache, proj, racer) {
 function drawPlayer(ctx, race, sprites) {
   const player = race.player;
   const img = sprites.hero;
-  const baseW = 560;
+  const baseW = 350;
   const w = baseW * (1 + kmh(player.speed) / 900);
   const h = (w * img.height) / img.width;
   const cx = VIEW.width / 2 + player.x * 130;
   const airLift = race.airborne > 0 ? Math.sin((1 - race.airborne / race.airborneTime) * Math.PI) * 90 : 0;
   const bob = Math.sin(race.time * 7) * (kmh(player.speed) > 60 ? 2.5 : 0.8);
-  const tilt = (race.playerSteer || 0) * 0.1 + (race.drift ? (race.playerSteer || 0) * 0.14 : 0);
+  // The lean is the physics roll, amplified: in a hard bend the inside wheel
+  // visibly lifts off the asphalt.
+  const roll = race.roll || 0;
+  const tilt = roll * 0.18;
+  const wheelLift = Math.max(0, Math.abs(roll) - 0.45) * 26 * Math.sign(roll || 1);
   const shakeX = race.shake > 0 ? (Math.random() - 0.5) * 14 * race.shake : 0;
   const cy = VIEW.height - 28 - airLift + bob;
+  const squash = race.landSquash || 0;
   ctx.save();
   ctx.translate(cx + shakeX, cy);
   ctx.rotate(tilt);
+  ctx.translate(wheelLift * 0.4, -Math.abs(wheelLift) * 0.35);
+  if (squash > 0) ctx.scale(1 + squash * 0.05, 1 - squash * 0.07);
   ctx.drawImage(img, -w / 2, -h, w, h);
   ctx.restore();
-  // Two-stroke smoke behind the exhaust.
+  // Two-stroke smoke behind the exhaust; puddle spray reads blue-white.
   for (const p of race.particles) {
-    const alpha = Math.max(0, (p.life / p.maxLife) * 0.5);
-    ctx.fillStyle = `rgba(200,200,200,${alpha.toFixed(2)})`;
+    const alpha = Math.max(0, (p.life / p.maxLife) * 0.5 * (p.alpha ?? 1));
+    ctx.fillStyle = p.spray
+      ? `rgba(175,205,225,${alpha.toFixed(2)})`
+      : `rgba(200,200,200,${alpha.toFixed(2)})`;
     ctx.beginPath();
     ctx.arc(cx - 150 + p.x, cy - h * 0.55 + p.y, p.size, 0, Math.PI * 2);
     ctx.fill();
@@ -234,6 +334,7 @@ export function createRenderer(canvas, sprites) {
       const seg = list[i];
       drawRoadSegment(ctx, race, seg, race.track);
       for (const sprite of seg.sprites) drawRoadSprite(ctx, sprites, seg, sprite, race.time);
+      if (seg.banner) drawBanner(ctx, seg);
     }
     // Traffic and rivals, far to near, clipped against the road behind them.
     // Anything closer than ~300 units is beside the player, not ahead: it is
@@ -241,16 +342,20 @@ export function createRenderer(canvas, sprites) {
     const ahead = [];
     for (const t of race.traffic) {
       const dz = (t.z - player.z + road.totalLength) % road.totalLength;
-      if (dz > 300 && dz < SEG_LEN * 150) ahead.push({ dz, kind: 'traffic', obj: t });
+      if (dz > 250 && dz < SEG_LEN * 150) ahead.push({ dz, kind: 'traffic', obj: t });
     }
     for (const r of race.racers) {
       if (r.def.player || r.finished) continue;
       const dz = (r.z - player.z + road.totalLength) % road.totalLength;
-      if (dz > 300 && dz < SEG_LEN * 150) ahead.push({ dz, kind: 'racer', obj: r });
+      if (dz > 250 && dz < SEG_LEN * 150) ahead.push({ dz, kind: 'racer', obj: r });
     }
     ahead.sort((a, b) => b.dz - a.dz);
     for (const item of ahead) {
-      const proj = projectRacer(road, baseIndex, basePercent, player.x, item.obj.z, item.obj.x);
+      // Traffic carries its lateral position in `offset`, racers in `x`:
+      // passing `x` for traffic projected NaN and no traffic vehicle was
+      // ever drawn, in any version (found in the v2 frame autopsy).
+      const lateral = item.kind === 'traffic' ? item.obj.offset : item.obj.x;
+      const proj = projectRacer(road, baseIndex, basePercent, player.x, item.obj.z, lateral);
       if (item.kind === 'traffic') drawTraffic(ctx, sprites, proj, item.obj);
       else drawRival(ctx, sprites, tinted, proj, item.obj);
     }

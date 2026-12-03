@@ -61,6 +61,19 @@ export function buildRoad(track, seed) {
     segments[at].bump = true;
   }
 
+  // Puddles: rain water pooled on the asphalt, reflecting the sky. Spread
+  // deterministically, never on a bump or the start straight.
+  segments.forEach((seg, i) => {
+    seg.puddle = i > 10 && i % 13 === 7 && !seg.bump;
+  });
+
+  // Street banners strung over the road: warung and workshop signs, drawn in
+  // code by the renderer. A handful per lap, deterministic.
+  const BANNERS = ['WARTEG', 'BENGKEL', 'SATE PADANG', 'BAJAJ JAYA', 'KOPI PAGI'];
+  segments.forEach((seg, i) => {
+    if (i > 12 && i % 23 === 11) seg.banner = BANNERS[Math.floor(i / 23) % BANNERS.length];
+  });
+
   // Roadside props: warung, palm and parked angkot, alternating sides, placed
   // by the seeded random so the same track always looks the same.
   const mix = track.propMix;

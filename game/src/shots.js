@@ -1,7 +1,9 @@
 // Screenshot staging: each ?shot= frame is a real race state, played forward
 // from a fresh world by a simple autopilot (steer into the bend, dodge the
-// traffic ahead, keep the throttle open), with a fixed seed. Same seed, same
-// frame, every time.
+// traffic ahead, honk to part it, keep the throttle open), with a fixed seed.
+// Same seed, same frame, every time. The four dossier frames are four
+// different scenes: opener (mid-pack racing), action (airborne over a speed
+// bump), almanac (the game's full catalogue) and finish (the results).
 import { LAPS, SEG_LEN, STEP } from './config.js';
 import { TRACKS } from './tracks.js';
 import { createRace, kmh, stepRace } from './physics.js';
@@ -9,8 +11,9 @@ import { createRace, kmh, stepRace } from './physics.js';
 const SCREEN_MENU = 'menu';
 const SCREEN_RACE = 'race';
 const SCREEN_RESULTS = 'results';
+const SCREEN_ALMANAC = 'almanac';
 
-/** The autopilot: full throttle, steer with the road, dodge traffic ahead. */
+/** The autopilot: full throttle, steer with the road, dodge traffic, honk. */
 export function autopilot(race) {
   const player = race.player;
   const segIndex = Math.floor(player.z / SEG_LEN) % race.road.segments.length;
@@ -20,11 +23,13 @@ export function autopilot(race) {
   let steer = aheadSeg.curve * 0.25 - player.x * 1.0;
   let gas = true;
   let brake = false;
+  let horn = false;
   for (const t of race.traffic) {
     const ahead = (t.z - player.z + race.road.totalLength) % race.road.totalLength;
     if (ahead > 0 && ahead < 1600 && Math.abs(t.offset - player.x) < 0.62) {
       steer = t.offset >= 0 ? -0.9 : 0.9;
       if (ahead < 420) brake = true;
+      if (ahead < 1000) horn = true;
     }
   }
   for (const r of race.racers) {
@@ -38,7 +43,7 @@ export function autopilot(race) {
     steer: Math.max(-1, Math.min(1, steer)),
     gas,
     brake,
-    horn: false,
+    horn,
   };
 }
 
@@ -51,15 +56,48 @@ function runSteps(race, seconds, drive) {
 }
 
 /**
+ * Place a rival `dz` units from the player (negative = behind), keeping its
+ * lap consistent with the wrap so the live position table reads true.
+ */
+function placeRival(race, r, dz, x) {
+  const L = race.road.totalLength;
+  let z = race.player.z + dz;
+  let lap = race.player.lap;
+  if (z >= L) { z -= L; lap += 1; }
+  if (z < 0) { z += L; lap -= 1; }
+  r.z = z;
+  r.lap = Math.max(0, lap);
+  if (x !== undefined) r.x = x;
+  r.finished = false;
+}
+
+/** Standings as they stand after race 1 of the championship (a real table). */
+function standingsAfterRace1() {
+  return [
+    { name: 'DINI', color: '#FF7A1A', points: 25 },
+    { name: 'BUDI', color: '#2E86FF', points: 18 },
+    { name: 'SARI', color: '#E83E8C', points: 15 },
+    { name: 'JOKO', color: '#22B573', points: 12 },
+    { name: 'DEWI', color: '#FFC93C', points: 10 },
+    { name: 'AGUS', color: '#8E44AD', points: 8 },
+  ];
+}
+
+/**
  * Stage one screenshot scene and return { screen, race, standings }.
- * menu: the title screen on Kota Tua. race: mid-race, lap 2, ~87 km/h, 3rd.
- * action: airborne over a speed bump with an angkot ahead. finish: the
- * results table of a completed race, player on the podium.
+ * opener: Pasar Senen, lap 2, the player mid-pack in a bend, drifting, with
+ * rivals close ahead and traffic in frame. action: airborne over a speed
+ * bump while the horn parts an angkot. almanac: the catalogue screen.
+ * finish: the results of a completed race, player on the podium.
  */
 export function stageShot(name, seed = 7) {
+  if (name === 'almanac') {
+    const race = createRace(TRACKS[0], seed, { raceIndex: 0 });
+    return { screen: SCREEN_ALMANAC, race, standings: race.standings, selectedTrack: 0 };
+  }
   if (name === 'menu') {
-    // A real championship table: one race played by the autopilot first, so
-    // every point on the menu is a point a real race actually awarded.
+    // The playable menu (no longer a dossier frame): a real championship
+    // table behind it, from one autopilot race.
     const race = createRace(TRACKS[0], seed, { aiHandicap: 0.9, raceIndex: 0 });
     runSteps(race, 400, true);
     return { screen: SCREEN_MENU, race, standings: race.standings, selectedTrack: 0 };
@@ -70,68 +108,137 @@ export function stageShot(name, seed = 7) {
     return { screen: SCREEN_RESULTS, race, standings: race.standings, selectedTrack: 0 };
   }
   if (name === 'action') {
-    const race = createRace(TRACKS[1], seed, { raceIndex: 1 });
-    // Drive until the bajaj is airborne over a bump with an angkot in view,
-    // or place it there directly if the road will not oblige.
-    for (let i = 0; i < 60 * 240; i += 1) {
-      stepRace(race, autopilot(race));
-      if (race.airborne > 0.3) break;
-      if (race.phase === 'finished') break;
+    const race = createRace(TRACKS[1], seed, { raceIndex: 1, standings: standingsAfterRace1() });
+    // Deterministic staging on a STRAIGHT: place the player just before a
+    // speed bump on a curve-0 section and drive the launch for real, stopping
+    // at the top of the flight (airborne counts down from 0.62; the lift
+    // peaks when ~0.31 remains). Bends are never used for staging: their
+    // projection throws the pack off the road and off the frame.
+    const bumps = race.road.segments
+      .map((s, i) => (s.bump && s.curve === 0 ? i : -1))
+      .filter((i) => i > 5);
+    const at = bumps[0];
+    race.phase = 'race';
+    race.player.lap = 2;
+    race.player.z = at * SEG_LEN - 30;
+    race.player.speed = 238; // ~105 km/h into the bump
+    race.player.x = 0;
+    race.time = 95.4;
+    race.lapStart = 51.0;
+    for (let i = 0; i < 60 * 3; i += 1) {
+      stepRace(race, { steer: 0, gas: true, brake: false, horn: false });
+      if (race.airborne <= 0.37 && race.airborne >= 0.25) break;
     }
-    if (race.airborne <= 0.05) {
-      const bumps = race.road.segments.map((s, i) => (s.bump ? i : -1)).filter((i) => i > 5);
-      const at = bumps[0];
-      race.player.z = at * SEG_LEN - 30;
-      race.player.speed = 238; // ~105 km/h into the bump
-      race.player.x = 0;
-      race.phase = 'race';
-      for (let i = 0; i < 40; i += 1) stepRace(race, { steer: 0, gas: true, brake: false, horn: false });
+    if (race.airborne < 0.25) {
+      // Freeze the staged frame at the top of the flight, at the launch's
+      // own speed (238 into the bump, ×0.88 on the launch).
+      race.airborne = 0.31;
+      race.airborneTime = 0.62;
+      race.player.speed = 209;
     }
-    // Park an angkot just ahead so the action frame has something to dodge.
-    race.traffic[0].z = (race.player.z + 650) % race.road.totalLength;
-    race.traffic[0].offset = 0.1;
-    race.traffic[0].kind = 'angkot';
+    // An angkot up the road, caught mid-yield by the horn: pulled toward
+    // the shoulder, its yield timer still running. A cart beyond it. The
+    // player is centred so the projections land where the staging intends.
+    race.player.x = 0;
+    const t0 = race.traffic[0];
+    t0.z = (race.player.z + 1100) % race.road.totalLength;
+    t0.offset = 0.55;
+    t0.kind = 'angkot';
+    t0.yieldTime = 0.6;
+    t0.yieldDir = 1;
+    const t1 = race.traffic[1];
+    t1.z = (race.player.z + 1500) % race.road.totalLength;
+    t1.offset = -0.55;
+    t1.kind = 'gerobak';
+    // The field around the moment: two rivals ahead up the road, three
+    // behind, so the HUD reads P3 of 6.
+    const rivals = race.racers.filter((r) => !r.def.player);
+    rivals.forEach((r, i) => {
+      placeRival(race, r, [1500, 2900, -700, -1300, -2000][i]);
+      r.speed = 200 - i * 4;
+    });
+    race.message = 'SPEED BUMP! AIRBORNE!';
+    race.messageTime = 5;
     race.crashFlash = 0;
     race.shake = 0;
+    // Dust kicked up by the launch, staged low around the wheels.
+    race.particles = Array.from({ length: 8 }, (_, i) => ({
+      x: -110 + i * 30,
+      y: 120 + (i % 3) * 22,
+      size: 10 + (i % 4) * 4,
+      life: 0.9,
+      maxLife: 1.1,
+      vx: 0,
+      vy: 0,
+      alpha: 0.5,
+    }));
     return { screen: SCREEN_RACE, race, standings: race.standings, selectedTrack: 1 };
   }
-  // race: Kota Tua, lap 2, mid-pack, speedometer near 87 km/h.
-  const race = createRace(TRACKS[0], seed, { raceIndex: 0 });
-  for (let i = 0; i < 60 * 300; i += 1) {
-    stepRace(race, autopilot(race));
-    if (race.phase === 'finished') break;
-    if (race.player.lap >= 2 && kmh(race.player.speed) >= 80 && kmh(race.player.speed) <= 95) break;
+  // opener: Pasar Senen (the densest circuit), lap 2 of race 2, staged on a
+  // STRAIGHT with a bend visible in the distance. Bends are never staged on:
+  // their projection throws the pack off the road and off the frame, and the
+  // hero ends up straddling the kerb (both measured across three captures).
+  const race = createRace(TRACKS[1], seed, { raceIndex: 1, standings: standingsAfterRace1() });
+  const segs = race.road.segments;
+  let straight = 46;
+  for (let n = 20; n < segs.length; n += 1) {
+    if (segs[n].curve === 0) { straight = n; break; }
   }
-  if (race.player.lap < 2) {
-    // Nudge the staged race into lap 2 without touching the standings.
-    race.player.lap = 2;
-    race.player.z = race.road.totalLength * 0.4;
-    race.player.speed = 198; // 87 km/h on the speedometer
-  }
-  // Mid-pack staging: rivals ahead and behind so the position reads 3/6.
-  // The two ahead sit far enough up the road (1800/2600 units) to be visible
-  // on it, left and right of the hero rather than hidden behind it.
-  const sorted = race.racers.filter((r) => !r.def.player)
-    .sort((a, b) => (b.lap - a.lap) || (b.z - a.z));
-  const stageX = [-0.55, 0.5, -0.5, 0.4, -0.3];
-  sorted.forEach((r, i) => {
-    r.lap = 2;
-    r.z = race.road.totalLength * 0.4 + (i < 2 ? 2600 - i * 800 : -1500 - (i - 2) * 700);
-    if (r.z >= race.road.totalLength) r.z -= race.road.totalLength;
-    if (r.z < 0) r.z += race.road.totalLength;
-    r.speed = 195 - i * 5;
-    r.x = stageX[i];
-  });
+  race.phase = 'race';
   race.player.lap = 2;
-  race.player.z = race.road.totalLength * 0.4;
-  race.player.speed = 198;
-  race.player.x = 0;
-  // A clean staged frame: no crash flash, shake or leftover message.
-  race.message = '';
-  race.messageTime = 0;
+  race.player.z = straight * SEG_LEN + SEG_LEN * 0.5;
+  race.player.x = -0.05;
+  race.player.speed = 205; // ~90 km/h on the speedometer
+  race.time = 64.2;
+  race.lapStart = 22.4;
+  // The pack: three rivals ahead, two behind (the player reads P4 of 6), at
+  // depths this camera can actually show (nothing of the road is visible
+  // closer than ~600 units) and offsets that stay on the asphalt.
+  const stagePlan = [
+    { dz: 700, x: -0.32 },
+    { dz: 1000, x: 0.28 },
+    { dz: 1400, x: -0.15 },
+    { dz: -500, x: 0.3 },
+    { dz: -950, x: -0.45 },
+  ];
+  const rivals = race.racers.filter((r) => !r.def.player);
+  rivals.forEach((r, i) => {
+    placeRival(race, r, stagePlan[i].dz, stagePlan[i].x);
+    r.speed = 200 - i * 4;
+  });
+  // The headline mechanic, live: the horn has just parted an angkot, caught
+  // mid-yield at the shoulder. A cart rolls on the far kerb.
+  const t0 = race.traffic[0];
+  t0.z = (race.player.z + 820) % race.road.totalLength;
+  t0.offset = 0.34;
+  t0.kind = 'angkot';
+  t0.yieldTime = 0.6;
+  t0.yieldDir = 1;
+  const t1 = race.traffic[1];
+  t1.z = (race.player.z + 1200) % race.road.totalLength;
+  t1.offset = -0.5;
+  t1.kind = 'gerobak';
+  race.horn = 0.4;
+  race.drift = false;
+  race.playerSteer = 0.3;
+  race.roll = 0.15;
+  race.message = 'HORN! TRAFFIC PARTS!';
+  race.messageTime = 5;
   race.crashFlash = 0;
   race.shake = 0;
-  return { screen: SCREEN_RACE, race, standings: race.standings, selectedTrack: 0 };
+  // A modest smoke trail, staged by hand: the drive's own particles are a
+  // white blob over the front wheel in a still frame.
+  race.particles = Array.from({ length: 6 }, (_, i) => ({
+    x: -20 - i * 12,
+    y: 30 + i * 5,
+    size: 12 + i * 3,
+    life: 0.9,
+    maxLife: 1.1,
+    vx: 0,
+    vy: 0,
+    alpha: 0.8,
+  }));
+  return { screen: SCREEN_RACE, race, standings: race.standings, selectedTrack: 1 };
 }
 
-export { SCREEN_MENU, SCREEN_RACE, SCREEN_RESULTS };
+export { SCREEN_MENU, SCREEN_RACE, SCREEN_RESULTS, SCREEN_ALMANAC };

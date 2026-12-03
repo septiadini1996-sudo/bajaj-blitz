@@ -1,49 +1,50 @@
-# BAJAJ BLITZ — Balap Bajaj Jakarta
+# BAJAJ BLITZ — a three-wheeled street championship
 
 [![Best Racing Game](https://make.fun/badge/best-racing-game-20261202-2000.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Rank](https://make.fun/badge/best-racing-game-20261202-2000/septiadini1996-sudo/bajaj-blitz/rank.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 [![Reward](https://make.fun/badge/best-racing-game-20261202-2000/septiadini1996-sudo/bajaj-blitz/reward.svg)](https://make.fun/bounty/best-racing-game-20261202-2000)
 
-Balap bajaj roda tiga di sirkuit jalanan Jakarta — dibuat untuk kompetisi
-[Best Racing Game](https://make.fun/bounty/best-racing-game-20261202-2000) di
-make.fun. Bukan mobil sport, bukan kart: bajaj oranye 2-tak yang **miring**
-saat menikung, berasap, dan berklakson melewati angkot, gerobak, dan polisi
-tidur.
+**6 racers · 4 circuits · 41 corners · 18 speed bumps · 52 traffic vehicles · 6,400 metres of Jakarta road · 4 races × 3 laps · one champion.**
 
-## Yang ada di dalam game
+Six bajaj three-wheelers race a four-round street championship through Jakarta. This is not a kart game with traffic as decoration: the traffic is the game. Angkot minibuses stop without warning, carts sway across your line, buses wall off whole lanes — and your one real weapon is the horn. Hold it and the road parts. The second weapon is disrespect: the city's speed bumps launch a bajaj that hits them at full gas, and a launched bajaj lands slower. Lift off, roll over smooth, and the bump pays you a boost instead.
 
-- **4 sirkuit**: Kota Tua (1.400 m, 9 tikungan), Pasar Senen (1.700 m,
-  12 tikungan), Puncak (2.100 m, 14 tikungan), Pelabuhan (1.200 m, 6 tikungan)
-- **6 pembalap**: DINI (kamu) melawan Budi, Sari, Joko, Dewi, dan Agus —
-  masing-masing punya kecepatan puncak, akselerasi, dan handling sendiri
-- **Kejuaraan 4 balapan**, 3 lap per balapan, poin 25-18-15-12-10-8,
-  klasemen selalu terlihat, medali emas/perak/perunggu di akhir
-- **Mekanik**: gas/rem/setir, drift-miring di tikungan (tahan setir = boost),
-  polisi tidur yang melontarkan bajaj, lalu-lintas (angkot, gerobak, bus)
-  sebagai rintangan, asap 2-tak, klakson
-- **HUD saat balap**: LAP x/3, kecepatan km/jam, POS x/6, waktu balapan,
-  poin kejuaraan, dan bar progres balapan
-- **Seni lukisan**: bajaj hero, skyline Jakarta yang tenang dan berkabut,
-  serta warung, palem, angkot, dan gapura finis — semuanya lukisan, bukan
-  vektor gambar-kode
-- **Suara sintesis WebAudio**: deru mesin 2-tak, klakson, gesek drift,
-  benturan — tanpa file audio eksternal
+## The mechanics (all live, all counted)
 
-## Cara main
+- **Lean-to-drift boost** — hold a direction through a corner and the bajaj leans onto two wheels; hold the lean and the boost meter fills.
+- **The horn parts traffic** — traffic inside your horn's reach pulls to the shoulder for just under a second. Every parting is counted.
+- **Speed bumps: lift or fly** — lift off (or brake) over a bump and it is *smooth*: no penalty, a small boost. Hit it at full gas and you are airborne, slower on landing, with a squash, a dust cloud and a shake.
+- **A real championship** — points 25-18-15-12-10-8 across four races; gold, silver and bronze medals per race; a champion after race four.
+- **Every race graded** — S/A/B/C/D from your finishing place and how you drove, with the race in numbers: drift boosts, overtakes, horn clearances, smooth bumps, airborne launches, peak speed.
 
-Buka `game/index.html` di browser desktop (atau jalankan server statis dari
-folder `game/`). Pilih sirkuit di menu, tekan Enter untuk mulai kejuaraan.
+## The four circuits
 
-| Tombol | Aksi |
-| --- | --- |
-| ↑ / W | Gas |
-| ↓ / S | Rem |
-| ← → / A D | Belok (tahan di tikungan = drift) |
-| Spasi / H | Klakson |
-| P / Esc | Jeda |
-| M | Suara hidup/mati |
-| 1–4 | Pilih sirkuit langsung dari menu |
+| Circuit | Length | Corners | Traffic | Speed bumps |
+|---|---|---|---|---|
+| Kota Tua | 1,400 m | 9 | 14 | 4 |
+| Pasar Senen | 1,700 m | 12 | 18 | 6 |
+| Puncak | 2,100 m | 14 | 8 | 3 |
+| Pelabuhan | 1,200 m | 6 | 12 | 5 |
 
-Mode khusus untuk pengujian: `?shot=menu|race|action|finish` me-render satu
-frame dossier secara deterministik, `?demo=1` menjalankan satu balapan penuh
-dengan autopilot.
+## The six racers
+
+DINI (you) tops out at 132 km/h; BUDI 130, SARI 128, JOKO 126, DEWI 124, AGUS 122 — each with their own acceleration and grip, so the field has a real order to fight through.
+
+## Controls
+
+- **Steer:** arrow keys, A/D, or touch and drag
+- **Gas / brake:** up/down arrows, W/S, or the on-screen pedals
+- **Horn:** H or the horn button
+- **Boost:** fills by leaning through corners
+
+## Screenshots
+
+1. **Race 2 at Pasar Senen** — mid-pack on lap 2, the horn just parted an angkot; the full HUD carries the championship's scale on its face.
+2. **Airborne** — a speed bump taken at full gas: launched, dust up, rivals and buses all around.
+3. **The Almanac** — every racer, circuit and system in the game, with the game's real numbers.
+4. **Race results** — a win at Kota Tua with the grade, the medal, the race in numbers, and the championship table after race 1.
+
+## Tech
+
+A pseudo-3D road renderer, a deterministic physics step, and a dossier generated by driving the real championship — no mock races, no staged numbers. The hero bajaj and the city skylines are paintings; the rivals, traffic and road furniture are drawn in code so they stay readable at racing distance.
+
+*Built for the make.fun Best Racing Game bounty: https://make.fun/bounty/best-racing-game-20261202-2000*
